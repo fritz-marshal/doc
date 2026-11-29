@@ -2911,7 +2911,7 @@
     "/api/brokers/{broker_id}/cone_search": {
       "get": {
         "summary": "Cross-match a position against a broker's archival catalogs",
-        "description": "Positional cone-search against a broker's reference catalogs (e.g. Gaia, PS1, AllWISE), dispatched to the broker's provider. Returns matched sources keyed by catalog name.",
+        "description": "Positional cone-search against a broker's reference catalogs (e.g. Gaia, PS1, AllWISE), dispatched to the broker's provider. Returns matched sources keyed by catalog name. With include_catalog_status it returns catalog coverage and up to five ranked entries per catalog.",
         "tags": [
           "brokers"
         ],
@@ -2984,6 +2984,16 @@
                 "arcsec"
               ],
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_catalog_status",
+            "required": false,
+            "description": "Include catalog coverage and up to five ranked matches per reference catalog.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
             }
           }
         ]
@@ -7336,6 +7346,61 @@
         }
       }
     },
+    "/api/followup_request/{request_id}/photometry": {
+      "get": {
+        "summary": "Read stored follow-up request photometry",
+        "description": "Return the forced photometry visible to the caller that is stored on a readable follow-up request's source from the request's instrument.",
+        "tags": [
+          "followup requests",
+          "photometry"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "description": "Maximum number of recent points.",
+            "schema": {
+              "default": 50,
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Success"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/FollowupRequestPhotometryResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/followup_request/{followup_request_id}": {
       "get": {
         "summary": "Get a followup request",
@@ -8157,6 +8222,16 @@
           },
           {
             "in": "query",
+            "name": "includeCatalogInfo",
+            "required": false,
+            "description": "With catalogNamesOnly, include the catalog IDs and reference URLs.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
             "name": "returnProbability",
             "required": false,
             "description": "Boolean indicating whether to return probability density. Defaults to false.",
@@ -8169,7 +8244,7 @@
             "in": "query",
             "name": "sortBy",
             "required": false,
-            "description": "Column to sort by. Can be one of the following: distmpc, redshift, name, mstar, prob, mstar_prob_weighted, sfr_fuv, magb, magk. Defaults to no sorting unless a localization and catalog are provided, then defaults to mstar_prob_weighted.",
+            "description": "Column to sort by. Can be one of the following: distmpc, redshift, name, mstar, prob, mstar_prob_weighted, sfr_fuv, magb, magk, separation. Separation requires a cone search. Defaults to no sorting unless a localization and catalog are provided, then defaults to mstar_prob_weighted.",
             "schema": {
               "type": "string",
               "nullable": true
@@ -14376,6 +14451,16 @@
             "name": "includeSingleUserGroups",
             "required": false,
             "description": "Bool indicating whether to include single user groups. Defaults to false.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "canSaveOnly",
+            "required": false,
+            "description": "Restrict user_accessible_groups to groups the caller may save sources to.",
             "schema": {
               "default": false,
               "type": "boolean"
@@ -22203,6 +22288,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "activeOnly",
+            "required": false,
+            "description": "Return only active source saves visible to the caller.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
           }
         ]
       }
@@ -22812,7 +22907,7 @@
     "/api/sources/{obj_id}/tns": {
       "get": {
         "summary": "Get TNS info for an object",
-        "description": "Retrieve TNS information for an object",
+        "description": "Queue a search of TNS around an object. The search runs in the background and its status is returned with the source.\n",
         "tags": [
           "tns",
           "objs"
@@ -24549,7 +24644,7 @@
             "in": "query",
             "name": "sourceID",
             "required": false,
-            "description": "Portion of ID or TNS name to filter on",
+            "description": "Portion of ID, TNS name or MPC name to filter on",
             "schema": {
               "type": "string",
               "nullable": true
@@ -25665,6 +25760,209 @@
         }
       }
     },
+    "/api/source_position_search": {
+      "get": {
+        "summary": "Find saved sources and broker objects around a position",
+        "description": "Search visible saved sources and time-bounded BOOM alerts. The omitted alert window defaults to the last 90 days. Each scope reports its own availability and results with angular separations in arcseconds.",
+        "tags": [
+          "sources",
+          "brokers"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "ra",
+            "required": true,
+            "description": "ICRS RA in degrees.",
+            "schema": {
+              "exclusiveMaximum": 360,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dec",
+            "required": true,
+            "description": "ICRS declination in degrees.",
+            "schema": {
+              "maximum": 90,
+              "minimum": -90,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "radius_arcsec",
+            "required": true,
+            "description": "Cone radius in arcseconds.",
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 3600,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "survey",
+            "required": false,
+            "description": "Survey for the BOOM alert search.",
+            "schema": {
+              "default": "ZTF",
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "jd_start",
+            "required": false,
+            "description": "Start of the alert window, in JD.",
+            "schema": {
+              "type": "number",
+              "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "jd_end",
+            "required": false,
+            "description": "End of the alert window, in JD.",
+            "schema": {
+              "type": "number",
+              "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "broker_id",
+            "required": false,
+            "description": "BOOM broker ID. Omit to use the configured broker.",
+            "schema": {
+              "minimum": 1,
+              "type": "integer",
+              "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "group_ids",
+            "required": false,
+            "description": "Restrict saved sources to these groups.",
+            "schema": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array",
+              "nullable": true
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Success"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/SourcePositionSearchResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalog_crossmatch": {
+      "get": {
+        "summary": "Crossmatch a position with SkyPortal's local catalogs",
+        "description": "Search visible galaxy catalogs in a cone and visible Spatial Catalog regions containing the position.",
+        "tags": [
+          "galaxies",
+          "spatial catalogs"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "ra",
+            "required": true,
+            "description": "ICRS RA in degrees.",
+            "schema": {
+              "exclusiveMaximum": 360,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dec",
+            "required": true,
+            "description": "ICRS declination in degrees.",
+            "schema": {
+              "maximum": 90,
+              "minimum": -90,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "description": "Maximum number of matches.",
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "radius_arcsec",
+            "required": true,
+            "description": "Galaxy cone radius in arcseconds.",
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 3600,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Success"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/CatalogCrossmatchResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/source_groups": {
       "post": {
         "summary": "Save or unsave sources to/from groups",
@@ -25840,6 +26138,74 @@
                       "properties": {
                         "data": {
                           "$ref": "#/components/schemas/SpatialCatalogASCIIFilePostResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/spatial_catalog/contains": {
+      "get": {
+        "summary": "Find Spatial Catalog regions containing a position",
+        "description": "Look up an ICRS position in the Spatial Catalogs visible to the caller.",
+        "tags": [
+          "spatial catalogs"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "ra",
+            "required": true,
+            "description": "ICRS RA in degrees.",
+            "schema": {
+              "exclusiveMaximum": 360,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dec",
+            "required": true,
+            "description": "ICRS declination in degrees.",
+            "schema": {
+              "maximum": 90,
+              "minimum": -90,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "description": "Maximum number of matches.",
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Success"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/SpatialCatalogContainmentResponse"
                         }
                       }
                     }
@@ -29687,6 +30053,64 @@
             }
           }
         }
+      }
+    },
+    "/api/assistant_queries/{query_id}/runs": {
+      "get": {
+        "summary": "List recent interval and manual runs of an assistant query",
+        "description": "Results, including previews, are visible to the query owner.",
+        "tags": [
+          "assistant"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "query_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Run a saved assistant query now",
+        "description": "The owner may run the saved query without changing its schedule.",
+        "tags": [
+          "assistant"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "query_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
       }
     },
     "/api/assistant_queries/{query_id}/subscription": {
@@ -35279,6 +35703,11 @@
             "type": "object",
             "additionalProperties": true
           },
+          "run_status": {
+            "type": "string",
+            "description": "Status of a task message.",
+            "nullable": true
+          },
           "proposal": {
             "description": "A filter pipeline the assistant arrived at, with whatever preview it ran, so the page can offer it for saving. Read out of tool_calls.",
             "nullable": true,
@@ -35287,7 +35716,7 @@
           },
           "model": {
             "type": "string",
-            "description": "Model that wrote the answer, if any.",
+            "description": "Model that wrote an answer, or the fallback model selected for a question.",
             "nullable": true
           },
           "id": {
@@ -35397,6 +35826,11 @@
             "type": "object",
             "additionalProperties": true
           },
+          "run_status": {
+            "type": "string",
+            "description": "Status of a task message.",
+            "nullable": true
+          },
           "proposal": {
             "description": "A filter pipeline the assistant arrived at, with whatever preview it ran, so the page can offer it for saving. Read out of tool_calls.",
             "nullable": true,
@@ -35405,7 +35839,7 @@
           },
           "model": {
             "type": "string",
-            "description": "Model that wrote the answer, if any.",
+            "description": "Model that wrote an answer, or the fallback model selected for a question.",
             "nullable": true
           }
         },
@@ -35511,11 +35945,34 @@
           },
           "context_type": {
             "type": "string",
-            "description": "Resource the query runs on (currently 'source')."
+            "description": "Resource the query runs on: source or gcn_event."
           },
           "analysis_service_match": {
             "type": "string",
             "description": "Substring of an analysis service name; a completed matching analysis triggers the query. NULL for a query that is not analysis-triggered.",
+            "nullable": true
+          },
+          "source_id": {
+            "type": "string",
+            "description": "Source for interval and manual runs.",
+            "nullable": true
+          },
+          "interval_minutes": {
+            "type": "integer",
+            "nullable": true
+          },
+          "next_run_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "last_run_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "last_run_count": {
+            "type": "integer",
             "nullable": true
           },
           "notify_groups": {
@@ -35637,11 +36094,34 @@
           },
           "context_type": {
             "type": "string",
-            "description": "Resource the query runs on (currently 'source')."
+            "description": "Resource the query runs on: source or gcn_event."
           },
           "analysis_service_match": {
             "type": "string",
             "description": "Substring of an analysis service name; a completed matching analysis triggers the query. NULL for a query that is not analysis-triggered.",
+            "nullable": true
+          },
+          "source_id": {
+            "type": "string",
+            "description": "Source for interval and manual runs.",
+            "nullable": true
+          },
+          "interval_minutes": {
+            "type": "integer",
+            "nullable": true
+          },
+          "next_run_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "last_run_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "last_run_count": {
+            "type": "integer",
             "nullable": true
           },
           "notify_groups": {
@@ -44815,6 +45295,14 @@
           "autosave": {
             "type": "boolean",
             "description": "Whether objects passing this filter are auto-saved as Sources to the Filter's Group."
+          },
+          "moving_objects": {
+            "type": "boolean",
+            "description": "Whether the scanning page opens on the moving objects view for this filter."
+          },
+          "active": {
+            "type": "boolean",
+            "description": "False once the filter was deactivated."
           },
           "created_at": {
             "type": "string",
@@ -77032,6 +77520,15 @@
             "description": "The release associated with this source page",
             "readOnly": true
           },
+          "created_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/User"
+              }
+            ],
+            "description": "The User who published the page",
+            "readOnly": true
+          },
           "id": {
             "type": "integer"
           },
@@ -77059,6 +77556,11 @@
           "release_id": {
             "type": "integer",
             "description": "ID of the public release associated with this source page",
+            "nullable": true
+          },
+          "created_by_id": {
+            "type": "integer",
+            "description": "ID of the User who published the page",
             "nullable": true
           }
         },
@@ -77126,6 +77628,15 @@
             "description": "The release associated with this source page",
             "readOnly": true
           },
+          "created_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/User"
+              }
+            ],
+            "description": "The User who published the page",
+            "readOnly": true
+          },
           "source_id": {
             "type": "string",
             "description": "ID of the source"
@@ -77150,6 +77661,11 @@
           "release_id": {
             "type": "integer",
             "description": "ID of the public release associated with this source page",
+            "nullable": true
+          },
+          "created_by_id": {
+            "type": "integer",
+            "description": "ID of the User who published the page",
             "nullable": true
           }
         },
@@ -79921,7 +80437,7 @@
           },
           "auto_share_classifications_delay_hours": {
             "type": "integer",
-            "description": "Hours an automatic classification report waits before it is sent."
+            "description": "Hours an automatic classification report from a person waits before it is sent; a bot's goes out right away."
           },
           "auto_share_to_hermes": {
             "type": "boolean"
@@ -80188,7 +80704,7 @@
           },
           "auto_share_classifications_delay_hours": {
             "type": "integer",
-            "description": "Hours an automatic classification report waits before it is sent."
+            "description": "Hours an automatic classification report from a person waits before it is sent; a bot's goes out right away."
           },
           "auto_share_to_hermes": {
             "type": "boolean"
@@ -85732,6 +86248,200 @@
         ],
         "additionalProperties": false
       },
+      "TNSRetrievalRequest": {
+        "type": "object",
+        "properties": {
+          "obj": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Obj"
+              }
+            ],
+            "description": "The Obj to look for on TNS.",
+            "readOnly": true
+          },
+          "user": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/User"
+              }
+            ],
+            "description": "The User who requested the search.",
+            "readOnly": true
+          },
+          "obj_id": {
+            "type": "string",
+            "description": "ID of the Obj to look for on TNS."
+          },
+          "user_id": {
+            "type": "integer",
+            "description": "ID of the User who requested the search."
+          },
+          "radius": {
+            "type": "number",
+            "description": "Search radius around the Obj, in arcsec."
+          },
+          "status": {
+            "type": "string",
+            "description": "One of pending, processing, found, not_found or error."
+          },
+          "error": {
+            "type": "string",
+            "description": "Why the search failed.",
+            "nullable": true
+          },
+          "id": {
+            "type": "integer",
+            "description": "Unique object identifier."
+          }
+        },
+        "required": [
+          "obj_id",
+          "radius",
+          "user_id"
+        ],
+        "additionalProperties": false
+      },
+      "SingleTNSRetrievalRequest": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/TNSRetrievalRequest"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfTNSRetrievalRequests": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TNSRetrievalRequest"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "TNSRetrievalRequestNoID": {
+        "type": "object",
+        "properties": {
+          "obj": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Obj"
+              }
+            ],
+            "description": "The Obj to look for on TNS.",
+            "readOnly": true
+          },
+          "user": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/User"
+              }
+            ],
+            "description": "The User who requested the search.",
+            "readOnly": true
+          },
+          "obj_id": {
+            "type": "string",
+            "description": "ID of the Obj to look for on TNS."
+          },
+          "user_id": {
+            "type": "integer",
+            "description": "ID of the User who requested the search."
+          },
+          "radius": {
+            "type": "number",
+            "description": "Search radius around the Obj, in arcsec."
+          },
+          "status": {
+            "type": "string",
+            "description": "One of pending, processing, found, not_found or error."
+          },
+          "error": {
+            "type": "string",
+            "description": "Why the search failed.",
+            "nullable": true
+          }
+        },
+        "required": [
+          "obj_id",
+          "radius",
+          "user_id"
+        ],
+        "additionalProperties": false
+      },
+      "SingleTNSRetrievalRequestNoID": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/TNSRetrievalRequestNoID"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfTNSRetrievalRequestNoIDs": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TNSRetrievalRequestNoID"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
       "Taxonomy": {
         "type": "object",
         "properties": {
@@ -91170,6 +91880,13 @@
             "type": "boolean",
             "nullable": true
           },
+          "movingObjects": {
+            "default": null,
+            "description": "Whether the scanning page opens on the moving objects view for this filter.",
+            "title": "Movingobjects",
+            "type": "boolean",
+            "nullable": true
+          },
           "autoSaveIgnoreGroupIds": {
             "default": null,
             "description": "Groups whose members are not auto-saved (e.g. junk).",
@@ -92801,6 +93518,62 @@
           }
         },
         "title": "FollowupRequestPrioritizationPutBody",
+        "type": "object"
+      },
+      "FollowupRequestPhotometryPoint": {
+        "properties": {
+          "mjd": {
+            "title": "Mjd",
+            "type": "number"
+          },
+          "filter": {
+            "title": "Filter",
+            "type": "string"
+          },
+          "flux": {
+            "title": "Flux",
+            "type": "number",
+            "nullable": true
+          },
+          "fluxerr": {
+            "title": "Fluxerr",
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "mjd",
+          "filter",
+          "flux",
+          "fluxerr"
+        ],
+        "title": "FollowupRequestPhotometryPoint",
+        "type": "object"
+      },
+      "FollowupRequestPhotometryResponse": {
+        "properties": {
+          "ab_flux_zero_point": {
+            "title": "Ab Flux Zero Point",
+            "type": "number"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/FollowupRequestPhotometryPoint"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ab_flux_zero_point",
+          "points",
+          "truncated"
+        ],
+        "title": "FollowupRequestPhotometryResponse",
         "type": "object"
       },
       "FollowupRequestPostBody": {
@@ -94776,6 +95549,25 @@
               "$ref": "#/components/schemas/SimilarSourceResponse"
             },
             "title": "Neighbors",
+            "type": "array"
+          },
+          "no_neighbors_reason": {
+            "default": null,
+            "description": "Why there are no neighbors: the object's survey has no embeddings, or the broker stores no embedding for it.",
+            "title": "No Neighbors Reason",
+            "enum": [
+              "survey",
+              "no_embedding"
+            ],
+            "type": "string",
+            "nullable": true
+          },
+          "surveys": {
+            "description": "Surveys whose objects can be searched.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Surveys",
             "type": "array"
           }
         },
@@ -100676,6 +101468,62 @@
         "title": "SourceNotificationPostBody",
         "type": "object"
       },
+      "SourcePositionSearchResponse": {
+        "properties": {
+          "position": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Position",
+            "type": "object"
+          },
+          "saved_sources": {
+            "additionalProperties": true,
+            "title": "Saved Sources",
+            "type": "object"
+          },
+          "broker_alerts": {
+            "additionalProperties": true,
+            "title": "Broker Alerts",
+            "type": "object"
+          }
+        },
+        "required": [
+          "position",
+          "saved_sources",
+          "broker_alerts"
+        ],
+        "title": "SourcePositionSearchResponse",
+        "type": "object"
+      },
+      "CatalogCrossmatchResponse": {
+        "properties": {
+          "position": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Position",
+            "type": "object"
+          },
+          "galaxy_catalogs": {
+            "additionalProperties": true,
+            "title": "Galaxy Catalogs",
+            "type": "object"
+          },
+          "spatial_catalogs": {
+            "additionalProperties": true,
+            "title": "Spatial Catalogs",
+            "type": "object"
+          }
+        },
+        "required": [
+          "position",
+          "galaxy_catalogs",
+          "spatial_catalogs"
+        ],
+        "title": "CatalogCrossmatchResponse",
+        "type": "object"
+      },
       "SourceGroupsPostBody": {
         "additionalProperties": false,
         "description": "Request body for saving/unsaving a source to/from groups.",
@@ -100700,6 +101548,12 @@
             },
             "title": "Unsavegroupids",
             "type": "array"
+          },
+          "saveOnly": {
+            "default": false,
+            "description": "Require a direct save to an accessible group instead of sending a group invitation.",
+            "title": "Saveonly",
+            "type": "boolean"
           }
         },
         "required": [
@@ -100781,6 +101635,59 @@
           "id"
         ],
         "title": "SpatialCatalogASCIIFilePostResponse",
+        "type": "object"
+      },
+      "SpatialCatalogContainmentMatch": {
+        "properties": {
+          "catalog": {
+            "title": "Catalog",
+            "type": "string"
+          },
+          "entry": {
+            "title": "Entry",
+            "type": "string"
+          },
+          "region": {
+            "additionalProperties": true,
+            "title": "Region",
+            "type": "object"
+          }
+        },
+        "required": [
+          "catalog",
+          "entry",
+          "region"
+        ],
+        "title": "SpatialCatalogContainmentMatch",
+        "type": "object"
+      },
+      "SpatialCatalogContainmentResponse": {
+        "properties": {
+          "catalogs_searched": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Catalogs Searched",
+            "type": "array"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/SpatialCatalogContainmentMatch"
+            },
+            "title": "Matches",
+            "type": "array"
+          }
+        },
+        "required": [
+          "catalogs_searched",
+          "truncated",
+          "matches"
+        ],
+        "title": "SpatialCatalogContainmentResponse",
         "type": "object"
       },
       "SpatialCatalogPostBody": {
@@ -103059,6 +103966,14 @@
             "type": "string",
             "nullable": true
           },
+          "model": {
+            "default": null,
+            "description": "Name of a configured fallback model to use for this message. Omit for automatic routing.",
+            "title": "Model",
+            "minLength": 1,
+            "type": "string",
+            "nullable": true
+          },
           "notify": {
             "default": null,
             "description": "Who to notify with the answer once it is ready, as {\"users\": [ids], \"groups\": [ids]}. The author is always notified; named recipients must share a group with the author.",
@@ -103125,8 +104040,26 @@
           "context_type": {
             "default": "source",
             "description": "Resource the query runs on.",
+            "enum": [
+              "source",
+              "gcn_event"
+            ],
             "title": "Context Type",
             "type": "string"
+          },
+          "source_id": {
+            "default": null,
+            "title": "Source Id",
+            "type": "string",
+            "nullable": true
+          },
+          "interval_minutes": {
+            "default": null,
+            "title": "Interval Minutes",
+            "maximum": 10080,
+            "minimum": 1,
+            "type": "integer",
+            "nullable": true
           },
           "active": {
             "default": true,
