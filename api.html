@@ -5494,6 +5494,393 @@
         }
       }
     },
+    "/api/catalogs": {
+      "get": {
+        "summary": "List accessible local catalogs",
+        "tags": [
+          "catalogs"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Success"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/LocalCatalogListResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalogs/resolve": {
+      "get": {
+        "summary": "Resolve a name or alias in local catalogs",
+        "tags": [
+          "catalogs"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "catalog",
+            "required": false,
+            "description": "Optional catalog ID from GET /api/catalogs.",
+            "schema": {
+              "pattern": "^(spatial|galaxy):[0-9]{1,10}$",
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "name",
+            "required": true,
+            "description": "Name or alias.",
+            "schema": {
+              "maxLength": 256,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Success"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/CatalogSearchResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalogs/crossmatch": {
+      "get": {
+        "summary": "Crossmatch a position against local catalogs",
+        "description": "Search visible Galaxy and point catalogs, such as SIMBAD, in a cone, and visible footprint catalogs for regions containing the position.",
+        "tags": [
+          "catalogs"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "catalog",
+            "required": false,
+            "description": "Optional catalog ID from GET /api/catalogs.",
+            "schema": {
+              "pattern": "^(spatial|galaxy):[0-9]{1,10}$",
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "description": "Maximum matches per catalog.",
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ra",
+            "required": true,
+            "description": "Right ascension in degrees.",
+            "schema": {
+              "exclusiveMaximum": 360,
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dec",
+            "required": true,
+            "description": "Declination in degrees.",
+            "schema": {
+              "maximum": 90,
+              "minimum": -90,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "radius_arcsec",
+            "required": false,
+            "description": "Point search radius in arcseconds.",
+            "schema": {
+              "default": 30,
+              "exclusiveMinimum": 0,
+              "maximum": 3600,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Success"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/CatalogSearchResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalogs/uploads": {
+      "post": {
+        "summary": "Create or resume a catalog upload",
+        "description": "<b>Permission(s) required:</b> <em>System admin (or System admin)</em><br><br>An identical manifest from the same owner resumes the upload.",
+        "tags": [
+          "catalogs"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogUploadManifest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Success"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/CatalogUploadStatus"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalogs/uploads/{upload_id}": {
+      "get": {
+        "summary": "Get catalog upload progress and publication result",
+        "tags": [
+          "catalogs"
+        ],
+        "description": "<b>Permission(s) required:</b> <em>System admin (or System admin)</em><br><br>",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Success"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/CatalogUploadStatus"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "upload_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Discard a catalog upload that is not loading",
+        "description": "<b>Permission(s) required:</b> <em>System admin (or System admin)</em><br><br>A completed upload keeps its published catalog.",
+        "tags": [
+          "catalogs"
+        ],
+        "responses": {
+          "200": {
+            "description": "The upload was discarded."
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "upload_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/catalogs/uploads/{upload_id}/finalize": {
+      "post": {
+        "summary": "Start or resume publication of a complete catalog upload",
+        "tags": [
+          "catalogs"
+        ],
+        "description": "<b>Permission(s) required:</b> <em>System admin (or System admin)</em><br><br>",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Success"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/CatalogUploadStatus"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "upload_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/catalogs/uploads/{upload_id}/{file_name}/{chunk_index}": {
+      "put": {
+        "summary": "Upload one catalog file chunk",
+        "description": "<b>Permission(s) required:</b> <em>System admin (or System admin)</em><br><br>Send application/octet-stream. Repeating an identical chunk is safe.",
+        "tags": [
+          "catalogs"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The chunk has been stored."
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "upload_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "file_name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "chunk_index",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
     "/api/catalog_queries": {
       "post": {
         "summary": "Submit catalog queries",
@@ -7847,84 +8234,6 @@
             }
           }
         ]
-      }
-    },
-    "/api/galaxy_catalog/regalade": {
-      "post": {
-        "summary": "Upload galaxies from the REGALADE catalog",
-        "description": "<b>Permission(s) required:</b> <em>System Admin (or System admin)</em><br><br>Upload galaxies from the REGALADE catalog (FITS). If no file_name or file_url is provided, looks for regalade_v2.fits in the data directory.",
-        "tags": [
-          "galaxies"
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Success"
-                }
-              }
-            }
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GalaxyCatalogFitsPostBody"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/galaxy_catalog/ned": {
-      "post": {
-        "summary": "Upload galaxies from the NEDLVS catalog",
-        "description": "<b>Permission(s) required:</b> <em>System Admin (or System admin)</em><br><br>Upload galaxies from the NEDLVS catalog (FITS). If no file_name or file_url is provided, looks for NEDLVS_20260424.fits in the data directory.",
-        "tags": [
-          "galaxies"
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Success"
-                }
-              }
-            }
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GalaxyCatalogFitsPostBody"
-              }
-            }
-          }
-        }
       }
     },
     "/api/galaxy_catalog/ascii": {
@@ -25883,86 +26192,6 @@
         }
       }
     },
-    "/api/catalog_crossmatch": {
-      "get": {
-        "summary": "Crossmatch a position with SkyPortal's local catalogs",
-        "description": "Search visible galaxy catalogs in a cone and visible Spatial Catalog regions containing the position.",
-        "tags": [
-          "galaxies",
-          "spatial catalogs"
-        ],
-        "parameters": [
-          {
-            "in": "query",
-            "name": "ra",
-            "required": true,
-            "description": "ICRS RA in degrees.",
-            "schema": {
-              "exclusiveMaximum": 360,
-              "minimum": 0,
-              "type": "number"
-            }
-          },
-          {
-            "in": "query",
-            "name": "dec",
-            "required": true,
-            "description": "ICRS declination in degrees.",
-            "schema": {
-              "maximum": 90,
-              "minimum": -90,
-              "type": "number"
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "description": "Maximum number of matches.",
-            "schema": {
-              "default": 25,
-              "maximum": 100,
-              "minimum": 1,
-              "type": "integer"
-            }
-          },
-          {
-            "in": "query",
-            "name": "radius_arcsec",
-            "required": true,
-            "description": "Galaxy cone radius in arcseconds.",
-            "schema": {
-              "exclusiveMinimum": 0,
-              "maximum": 3600,
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Success"
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "$ref": "#/components/schemas/CatalogCrossmatchResponse"
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/source_groups": {
       "post": {
         "summary": "Save or unsave sources to/from groups",
@@ -37273,6 +37502,500 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CandidateNoID"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "CatalogIdentifier": {
+        "type": "object",
+        "properties": {
+          "point": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CatalogPoint"
+              }
+            ],
+            "readOnly": true
+          },
+          "release_id": {
+            "type": "integer"
+          },
+          "external_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer",
+            "description": "Unique object identifier."
+          }
+        },
+        "required": [
+          "external_id",
+          "name",
+          "release_id"
+        ],
+        "additionalProperties": false
+      },
+      "SingleCatalogIdentifier": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CatalogIdentifier"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfCatalogIdentifiers": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogIdentifier"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "CatalogIdentifierNoID": {
+        "type": "object",
+        "properties": {
+          "point": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CatalogPoint"
+              }
+            ],
+            "readOnly": true
+          },
+          "release_id": {
+            "type": "integer"
+          },
+          "external_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "external_id",
+          "name",
+          "release_id"
+        ],
+        "additionalProperties": false
+      },
+      "SingleCatalogIdentifierNoID": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CatalogIdentifierNoID"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfCatalogIdentifierNoIDs": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogIdentifierNoID"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "CatalogPoint": {
+        "type": "object",
+        "properties": {
+          "release": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CatalogPointRelease"
+              }
+            ],
+            "readOnly": true
+          },
+          "release_id": {
+            "type": "integer"
+          },
+          "external_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "object_type": {
+            "type": "string",
+            "nullable": true
+          },
+          "redshift": {
+            "type": "number",
+            "nullable": true
+          },
+          "coordinate_bibcode": {
+            "type": "string",
+            "nullable": true
+          },
+          "id": {
+            "type": "integer",
+            "description": "Unique object identifier."
+          },
+          "ra": {
+            "type": "number",
+            "nullable": true
+          },
+          "dec": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "external_id",
+          "name",
+          "release_id"
+        ],
+        "additionalProperties": false
+      },
+      "SingleCatalogPoint": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CatalogPoint"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfCatalogPoints": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogPoint"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "CatalogPointNoID": {
+        "type": "object",
+        "properties": {
+          "release": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CatalogPointRelease"
+              }
+            ],
+            "readOnly": true
+          },
+          "release_id": {
+            "type": "integer"
+          },
+          "external_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "object_type": {
+            "type": "string",
+            "nullable": true
+          },
+          "redshift": {
+            "type": "number",
+            "nullable": true
+          },
+          "coordinate_bibcode": {
+            "type": "string",
+            "nullable": true
+          },
+          "ra": {
+            "type": "number",
+            "nullable": true
+          },
+          "dec": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "external_id",
+          "name",
+          "release_id"
+        ],
+        "additionalProperties": false
+      },
+      "SingleCatalogPointNoID": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CatalogPointNoID"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfCatalogPointNoIDs": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogPointNoID"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "CatalogPointRelease": {
+        "type": "object",
+        "properties": {
+          "catalog": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SpatialCatalog"
+              }
+            ],
+            "readOnly": true
+          },
+          "catalog_id": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "entries_count": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "integer",
+            "description": "Unique object identifier."
+          }
+        },
+        "required": [
+          "catalog_id",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "SingleCatalogPointRelease": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CatalogPointRelease"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfCatalogPointReleases": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogPointRelease"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "CatalogPointReleaseNoID": {
+        "type": "object",
+        "properties": {
+          "catalog": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SpatialCatalog"
+              }
+            ],
+            "readOnly": true
+          },
+          "catalog_id": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "entries_count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "catalog_id",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "SingleCatalogPointReleaseNoID": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CatalogPointReleaseNoID"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfCatalogPointReleaseNoIDs": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogPointReleaseNoID"
             }
           }
         },
@@ -82582,6 +83305,13 @@
             "type": "string",
             "description": "Name of the catalog."
           },
+          "kind": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "nullable": true
+          },
           "id": {
             "type": "integer",
             "description": "Unique object identifier."
@@ -82832,9 +83562,11 @@
       "SpatialCatalogEntryTile": {
         "type": "object",
         "properties": {
+          "catalog_id": {
+            "type": "integer"
+          },
           "entry_name": {
-            "type": "string",
-            "description": "Catalog entry name"
+            "type": "string"
           },
           "probdensity": {
             "type": "number",
@@ -82846,6 +83578,7 @@
           }
         },
         "required": [
+          "catalog_id",
           "entry_name",
           "probdensity"
         ],
@@ -82899,9 +83632,11 @@
       "SpatialCatalogEntryTileNoID": {
         "type": "object",
         "properties": {
+          "catalog_id": {
+            "type": "integer"
+          },
           "entry_name": {
-            "type": "string",
-            "description": "Catalog entry name"
+            "type": "string"
           },
           "probdensity": {
             "type": "number",
@@ -82909,6 +83644,7 @@
           }
         },
         "required": [
+          "catalog_id",
           "entry_name",
           "probdensity"
         ],
@@ -82979,6 +83715,13 @@
           "catalog_name": {
             "type": "string",
             "description": "Name of the catalog."
+          },
+          "kind": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -92506,6 +93249,357 @@
         "title": "GaiaPhotometricAlertsQueryPostBody",
         "type": "object"
       },
+      "LocalCatalogResponse": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "legacy_id": {
+            "title": "Legacy Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "geometry": {
+            "enum": [
+              "point",
+              "footprint"
+            ],
+            "title": "Geometry",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string",
+            "nullable": true
+          },
+          "release": {
+            "title": "Release",
+            "type": "string",
+            "nullable": true
+          },
+          "entries_count": {
+            "title": "Entries Count",
+            "type": "integer",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "legacy_id",
+          "name",
+          "geometry",
+          "url",
+          "release",
+          "entries_count"
+        ],
+        "title": "LocalCatalogResponse",
+        "type": "object"
+      },
+      "LocalCatalogListResponse": {
+        "items": {
+          "$ref": "#/components/schemas/LocalCatalogResponse"
+        },
+        "title": "LocalCatalogListResponse",
+        "type": "array"
+      },
+      "CatalogMatchResponse": {
+        "properties": {
+          "catalog": {
+            "title": "Catalog",
+            "type": "string"
+          },
+          "catalog_name": {
+            "title": "Catalog Name",
+            "type": "string"
+          },
+          "release": {
+            "title": "Release",
+            "type": "string",
+            "nullable": true
+          },
+          "external_id": {
+            "title": "External Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ra": {
+            "title": "Ra",
+            "type": "number",
+            "nullable": true
+          },
+          "dec": {
+            "title": "Dec",
+            "type": "number",
+            "nullable": true
+          },
+          "matched_alias": {
+            "default": null,
+            "title": "Matched Alias",
+            "type": "string",
+            "nullable": true
+          },
+          "match_type": {
+            "default": null,
+            "title": "Match Type",
+            "enum": [
+              "point",
+              "footprint"
+            ],
+            "type": "string",
+            "nullable": true
+          },
+          "separation_arcsec": {
+            "default": null,
+            "title": "Separation Arcsec",
+            "type": "number",
+            "nullable": true
+          },
+          "object_type": {
+            "default": null,
+            "title": "Object Type",
+            "type": "string",
+            "nullable": true
+          },
+          "redshift": {
+            "default": null,
+            "title": "Redshift",
+            "type": "number",
+            "nullable": true
+          },
+          "coordinate_bibcode": {
+            "default": null,
+            "title": "Coordinate Bibcode",
+            "type": "string",
+            "nullable": true
+          },
+          "url": {
+            "default": null,
+            "title": "Url",
+            "type": "string",
+            "nullable": true
+          },
+          "region": {
+            "default": null,
+            "description": "Footprint shape in degrees: ra, dec, and radius or amaj, amin and phi.",
+            "title": "Region",
+            "additionalProperties": true,
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "required": [
+          "catalog",
+          "catalog_name",
+          "release",
+          "external_id",
+          "name",
+          "ra",
+          "dec"
+        ],
+        "title": "CatalogMatchResponse",
+        "type": "object"
+      },
+      "CatalogSearchResponse": {
+        "properties": {
+          "url": {
+            "description": "Catalogs page, which runs the same searches.",
+            "title": "Url",
+            "type": "string"
+          },
+          "catalogs_searched": {
+            "items": {
+              "$ref": "#/components/schemas/LocalCatalogResponse"
+            },
+            "title": "Catalogs Searched",
+            "type": "array"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogMatchResponse"
+            },
+            "title": "Matches",
+            "type": "array"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "url",
+          "catalogs_searched",
+          "matches",
+          "truncated"
+        ],
+        "title": "CatalogSearchResponse",
+        "type": "object"
+      },
+      "CatalogUploadFile": {
+        "additionalProperties": false,
+        "properties": {
+          "size": {
+            "exclusiveMinimum": 0,
+            "maximum": 137438953472,
+            "title": "Size",
+            "type": "integer"
+          },
+          "sha256": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Sha256",
+            "type": "string"
+          },
+          "encoding": {
+            "default": "identity",
+            "enum": [
+              "identity",
+              "gzip"
+            ],
+            "title": "Encoding",
+            "type": "string"
+          }
+        },
+        "required": [
+          "size",
+          "sha256"
+        ],
+        "title": "CatalogUploadFile",
+        "type": "object"
+      },
+      "CatalogUploadManifest": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "galaxy",
+              "simbad"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "catalog_name": {
+            "default": null,
+            "title": "Catalog Name",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string",
+            "nullable": true
+          },
+          "release": {
+            "default": null,
+            "title": "Release",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string",
+            "nullable": true
+          },
+          "group_ids": {
+            "default": null,
+            "title": "Group Ids",
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 100,
+            "type": "array",
+            "nullable": true
+          },
+          "files": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/CatalogUploadFile"
+            },
+            "title": "Files",
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "files"
+        ],
+        "title": "CatalogUploadManifest",
+        "type": "object"
+      },
+      "CatalogUploadResult": {
+        "properties": {
+          "rows_imported": {
+            "title": "Rows Imported",
+            "type": "integer"
+          },
+          "rows_skipped": {
+            "default": null,
+            "title": "Rows Skipped",
+            "type": "integer",
+            "nullable": true
+          },
+          "negative_redshifts": {
+            "default": null,
+            "title": "Negative Redshifts",
+            "type": "integer",
+            "nullable": true
+          }
+        },
+        "required": [
+          "rows_imported"
+        ],
+        "title": "CatalogUploadResult",
+        "type": "object"
+      },
+      "CatalogUploadStatus": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "uploading",
+              "loading",
+              "complete",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "chunk_size": {
+            "title": "Chunk Size",
+            "type": "integer"
+          },
+          "received": {
+            "additionalProperties": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "title": "Received",
+            "type": "object"
+          },
+          "result": {
+            "$ref": "#/components/schemas/CatalogUploadResult",
+            "nullable": true
+          },
+          "error": {
+            "title": "Error",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "chunk_size",
+          "received",
+          "result",
+          "error"
+        ],
+        "title": "CatalogUploadStatus",
+        "type": "object"
+      },
       "CatalogQueryPostBody": {
         "additionalProperties": false,
         "description": "Request body for submitting a catalog query.",
@@ -93907,28 +95001,6 @@
           }
         },
         "title": "FollowupRequestDeleteBody",
-        "type": "object"
-      },
-      "GalaxyCatalogFitsPostBody": {
-        "additionalProperties": false,
-        "description": "Request body for uploading galaxies from a FITS catalog.",
-        "properties": {
-          "file_name": {
-            "default": null,
-            "description": "Name of the .fits file containing the galaxies (in the data directory).",
-            "title": "File Name",
-            "type": "string",
-            "nullable": true
-          },
-          "file_url": {
-            "default": null,
-            "description": "URL of the .fits file containing the galaxies.",
-            "title": "File Url",
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "title": "GalaxyCatalogFitsPostBody",
         "type": "object"
       },
       "GalaxyASCIIFilePostBody": {
@@ -101494,34 +102566,6 @@
           "broker_alerts"
         ],
         "title": "SourcePositionSearchResponse",
-        "type": "object"
-      },
-      "CatalogCrossmatchResponse": {
-        "properties": {
-          "position": {
-            "additionalProperties": {
-              "type": "number"
-            },
-            "title": "Position",
-            "type": "object"
-          },
-          "galaxy_catalogs": {
-            "additionalProperties": true,
-            "title": "Galaxy Catalogs",
-            "type": "object"
-          },
-          "spatial_catalogs": {
-            "additionalProperties": true,
-            "title": "Spatial Catalogs",
-            "type": "object"
-          }
-        },
-        "required": [
-          "position",
-          "galaxy_catalogs",
-          "spatial_catalogs"
-        ],
-        "title": "CatalogCrossmatchResponse",
         "type": "object"
       },
       "SourceGroupsPostBody": {
