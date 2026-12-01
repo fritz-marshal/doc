@@ -689,7 +689,7 @@
     "/api/analysis_service/{analysis_service_id}/default_analysis": {
       "get": {
         "summary": "Get all default analyses",
-        "description": "Retrieve all default analyses",
+        "description": "Retrieve the default analyses of an analysis service, or of every\nservice at /api/analysis_service/default_analysis.\n",
         "tags": [
           "default analyses"
         ],
@@ -7990,10 +7990,30 @@
             "in": "query",
             "name": "status",
             "required": false,
-            "description": "String to match status of request against",
+            "description": "Status category to filter by (complete, submitted, pending, failed, deleted or other), or any other string to match the status against.",
             "schema": {
               "type": "string",
               "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "statusReason",
+            "required": false,
+            "description": "Keep requests whose status is this reason, or starts with it followed by \": \" (e.g. \"rejected\" matches \"rejected: invalid token\").",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "statusCounts",
+            "required": false,
+            "description": "Return the number of matching requests for each status, with the status's category, instead of the requests.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
             }
           },
           {
@@ -8573,7 +8593,7 @@
       },
       "delete": {
         "summary": "Delete a galaxy catalog",
-        "description": "<b>Permission(s) required:</b> <em>System admin (or System admin)</em><br><br>Delete a galaxy catalog",
+        "description": "<b>Permission(s) required:</b> <em>System admin (or System admin)</em><br><br>Delete a galaxy catalog. Sources hosted by its galaxies are kept\nand their host link is cleared.\n",
         "tags": [
           "galaxies"
         ],
@@ -29942,6 +29962,10 @@
                               "type": "boolean",
                               "description": "Boolean indicating whether the requesting user may\nendorse or decline account applications.\n"
                             },
+                            "canManageInvitations": {
+                              "type": "boolean",
+                              "description": "Boolean indicating whether the requesting user may\ninvite users and manage invitations.\n"
+                            },
                             "slackPreamble": {
                               "type": "string",
                               "description": "URL preamble used for forwarding slack notifications.\nThe default is \"https://hooks.slack.com/\".\n"
@@ -41678,6 +41702,10 @@
             "type": "string",
             "description": "Default followup name"
           },
+          "active": {
+            "type": "boolean",
+            "description": "Whether this default follow-up request is triggered."
+          },
           "source_filter": {
             "description": "Source filter for default follow-up request.",
             "type": "object",
@@ -41810,6 +41838,10 @@
           "default_followup_name": {
             "type": "string",
             "description": "Default followup name"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Whether this default follow-up request is triggered."
           },
           "source_filter": {
             "description": "Source filter for default follow-up request.",
@@ -58446,6 +58478,7 @@
               "WENDELSTEINAPI",
               "ATCAAPI",
               "VLAAPI",
+              "MANUALAPI",
               null
             ],
             "maxLength": 17,
@@ -58495,6 +58528,7 @@
               "WENDELSTEINAPI",
               "ATCAAPI",
               "VLAAPI",
+              "MANUALAPI",
               null
             ],
             "maxLength": 17,
@@ -59383,6 +59417,7 @@
               "WENDELSTEINAPI",
               "ATCAAPI",
               "VLAAPI",
+              "MANUALAPI",
               null
             ],
             "maxLength": 17,
@@ -59432,6 +59467,7 @@
               "WENDELSTEINAPI",
               "ATCAAPI",
               "VLAAPI",
+              "MANUALAPI",
               null
             ],
             "maxLength": 17,
@@ -93587,6 +93623,12 @@
             "title": "Error",
             "type": "string",
             "nullable": true
+          },
+          "rows_loaded": {
+            "default": null,
+            "title": "Rows Loaded",
+            "type": "integer",
+            "nullable": true
           }
         },
         "required": [
@@ -94058,6 +94100,12 @@
             "title": "Implements Update",
             "type": "boolean",
             "nullable": true
+          },
+          "active": {
+            "default": true,
+            "description": "Whether this default follow-up request is triggered.",
+            "title": "Active",
+            "type": "boolean"
           }
         },
         "required": [
@@ -94227,6 +94275,13 @@
           "implements_update": {
             "default": null,
             "title": "Implements Update",
+            "type": "boolean",
+            "nullable": true
+          },
+          "active": {
+            "default": null,
+            "description": "Whether this default follow-up request is triggered.",
+            "title": "Active",
             "type": "boolean",
             "nullable": true
           }
