@@ -1232,6 +1232,105 @@
               "default": false,
               "type": "boolean"
             }
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "required": false,
+            "description": "Arrow-parseable date string (e.g. 2020-01-01). If provided, filter by last activity (or created_at if none) >= startDate",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "required": false,
+            "description": "Arrow-parseable date string (e.g. 2020-01-01). If provided, filter by last activity (or created_at if none) <= endDate",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "description": "Keep only analyses with this status.",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "statusReason",
+            "required": false,
+            "description": "Keep analyses whose summarized status message is this reason, or starts with it followed by \": \".",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "statusCounts",
+            "required": false,
+            "description": "Return the number of matching analyses for each status and summarized status message, instead of the analyses.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sortBy",
+            "required": false,
+            "description": "Field to sort paginated results by. Defaults to created_at.",
+            "schema": {
+              "default": "created_at",
+              "enum": [
+                "created_at",
+                "status",
+                "obj_id"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sortOrder",
+            "required": false,
+            "description": "Sort order of paginated results. Defaults to desc.",
+            "schema": {
+              "default": "desc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageNumber",
+            "required": false,
+            "description": "Page number for paginated query results. Defaults to 1.",
+            "schema": {
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "numPerPage",
+            "required": false,
+            "description": "Number of analyses per page. If provided, return {analyses, totalMatches, pageNumber, numPerPage} instead of a list. Max 500.",
+            "schema": {
+              "type": "integer",
+              "nullable": true
+            }
           }
         ]
       }
@@ -1569,6 +1668,105 @@
             "schema": {
               "default": false,
               "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "startDate",
+            "required": false,
+            "description": "Arrow-parseable date string (e.g. 2020-01-01). If provided, filter by last activity (or created_at if none) >= startDate",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "required": false,
+            "description": "Arrow-parseable date string (e.g. 2020-01-01). If provided, filter by last activity (or created_at if none) <= endDate",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "description": "Keep only analyses with this status.",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "statusReason",
+            "required": false,
+            "description": "Keep analyses whose summarized status message is this reason, or starts with it followed by \": \".",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "statusCounts",
+            "required": false,
+            "description": "Return the number of matching analyses for each status and summarized status message, instead of the analyses.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sortBy",
+            "required": false,
+            "description": "Field to sort paginated results by. Defaults to created_at.",
+            "schema": {
+              "default": "created_at",
+              "enum": [
+                "created_at",
+                "status",
+                "obj_id"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sortOrder",
+            "required": false,
+            "description": "Sort order of paginated results. Defaults to desc.",
+            "schema": {
+              "default": "desc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageNumber",
+            "required": false,
+            "description": "Page number for paginated query results. Defaults to 1.",
+            "schema": {
+              "default": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "numPerPage",
+            "required": false,
+            "description": "Number of analyses per page. If provided, return {analyses, totalMatches, pageNumber, numPerPage} instead of a list. Max 500.",
+            "schema": {
+              "type": "integer",
+              "nullable": true
             }
           }
         ]
@@ -5918,6 +6116,143 @@
             }
           }
         }
+      }
+    },
+    "/api/classification_queue": {
+      "get": {
+        "summary": "Get the sources awaiting classification",
+        "description": "Sources with a pending or submitted follow-up request, a pending\nassignment on a current or upcoming observing run, or a recently\ncompleted request or assignment, that no one has classified (non-ML\nclassification) since.\n",
+        "tags": [
+          "followup requests",
+          "assignments"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "description": "Only include follow-up requests created in the last `days` days. Defaults to 30.",
+            "schema": {
+              "default": 30,
+              "maximum": 365,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "completedDays",
+            "required": false,
+            "description": "Keep completed requests and assignments changed in the last `completedDays` days. Defaults to 14.",
+            "schema": {
+              "default": 14,
+              "maximum": 365,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sourceID",
+            "required": false,
+            "description": "Portion of the source ID to filter on",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "instrumentIDs",
+            "required": false,
+            "description": "Comma-separated list of instrument IDs to filter on",
+            "schema": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "groupIDs",
+            "required": false,
+            "description": "Comma-separated list of group IDs the source must be saved to",
+            "schema": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "purpose",
+            "required": false,
+            "description": "Only keep observing run assignments with this purpose",
+            "schema": {
+              "enum": [
+                "classification",
+                "follow-up"
+              ],
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "multipleOnly",
+            "required": false,
+            "description": "Only include sources awaiting on more than one instrument",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageNumber",
+            "required": false,
+            "description": "Page number",
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "numPerPage",
+            "required": false,
+            "description": "Number of sources per page",
+            "schema": {
+              "default": 25,
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ]
       }
     },
     "/api/classification/votes/{classification_id}": {
@@ -58479,6 +58814,7 @@
               "ATCAAPI",
               "VLAAPI",
               "MANUALAPI",
+              "SALTAPI",
               null
             ],
             "maxLength": 17,
@@ -58529,6 +58865,7 @@
               "ATCAAPI",
               "VLAAPI",
               "MANUALAPI",
+              "SALTAPI",
               null
             ],
             "maxLength": 17,
@@ -59418,6 +59755,7 @@
               "ATCAAPI",
               "VLAAPI",
               "MANUALAPI",
+              "SALTAPI",
               null
             ],
             "maxLength": 17,
@@ -59468,6 +59806,7 @@
               "ATCAAPI",
               "VLAAPI",
               "MANUALAPI",
+              "SALTAPI",
               null
             ],
             "maxLength": 17,
