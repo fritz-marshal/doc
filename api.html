@@ -4135,6 +4135,53 @@
             }
           }
         ]
+      },
+      "post": {
+        "summary": "Query broker alerts around many positions",
+        "description": "Cone-search a broker's alerts around up to 1000 named positions in one request to the broker, scoped to the programids of the requester's streams. Returns the alerts keyed by position name, with an empty list for a position without alerts.",
+        "tags": [
+          "brokers"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrokerAlertsPostBody"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "broker_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
       }
     },
     "/api/brokers/{broker_id})?": {
@@ -10373,7 +10420,7 @@
     "/api/moving_object/track/{track_id}/mpc": {
       "get": {
         "summary": "Preview a track's MPC submission",
-        "description": "The MPC submissions already made for a ZTF track and, given a sharing\nservice, the ADES PSV it would be filed with now.\n",
+        "description": "The MPC submissions already made for a track and, given a sharing\nservice, the ADES PSV it would be filed with now.\n",
         "tags": [
           "moving objects"
         ],
@@ -10409,7 +10456,7 @@
         ]
       },
       "post": {
-        "summary": "Submit a ZTF track to the MPC",
+        "summary": "Submit a track to the MPC",
         "description": "Queue a vetted track for the Minor Planet Center, filed under the\nrequester's name with the sharing service's MPC header. The PSV is\nfixed now, so the MPC receives what the reviewer previewed.\n",
         "tags": [
           "moving objects"
@@ -12239,6 +12286,49 @@
         }
       }
     },
+    "/api/gcn_event/circulars": {
+      "get": {
+        "summary": "Get the newest GCN circulars",
+        "description": "The newest GCN circulars recorded on events the requester can read,\nhighest circular number first. A circular is recorded only once it\nhas been matched to an event in the database.\n",
+        "tags": [
+          "gcn events"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "numPerPage",
+            "required": false,
+            "description": "How many circulars, newest first.",
+            "schema": {
+              "default": 10,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
     "/api/gcn_event/{dateobs}/summarize": {
       "post": {
         "summary": "Summarize a GCN event",
@@ -12266,6 +12356,90 @@
             }
           }
         },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dateobs",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/gcn_event/{dateobs}/valency": {
+      "get": {
+        "summary": "Retrieve Valency Hub publishing status and recorded works for a GCN event",
+        "tags": [
+          "gcn events"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dateobs",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Draft, export, dry-run validate, or submit a GCN Event follow-up report to Valency Hub",
+        "tags": [
+          "gcn events"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dateobs",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "Record a Valency Hub work permalink on a GCN event",
+        "tags": [
+          "gcn events"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          }
+        },
+        "description": "<b>Permission(s) required:</b> <em>Manage GCNs (or System admin)</em><br><br>",
         "parameters": [
           {
             "in": "path",
@@ -14870,6 +15044,62 @@
             "required": true,
             "schema": {
               "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/groups/{group_id}/valency": {
+      "get": {
+        "summary": "Retrieve Valency Hub publishing status for a group sample digest",
+        "tags": [
+          "groups"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Draft, export, dry-run validate, or submit a Group Sample Digest to Valency Hub",
+        "tags": [
+          "groups"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "type": "string"
             }
           }
         ]
@@ -22513,7 +22743,7 @@
             "in": "query",
             "name": "use_ztfref",
             "required": false,
-            "description": "Use ZTFref catalog for offset star positions, otherwise Gaia DR3",
+            "description": "Use ZTFref catalog for offset star positions, otherwise Gaia DR4",
             "schema": {
               "default": true,
               "type": "boolean"
@@ -22639,7 +22869,7 @@
             "in": "query",
             "name": "use_ztfref",
             "required": false,
-            "description": "Use ZTFref catalog for offset star positions, otherwise DR3",
+            "description": "Use ZTFref catalog for offset star positions, otherwise Gaia DR4",
             "schema": {
               "default": true,
               "type": "boolean"
@@ -23282,6 +23512,387 @@
         }
       }
     },
+    "/api/priority_metrics/{metric_id}": {
+      "get": {
+        "summary": "Get a priority metric",
+        "description": "Retrieve a registered science-priority metric by ID",
+        "tags": [
+          "sources"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "metric_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Update a priority metric",
+        "description": "<b>Permission(s) required:</b> <em>Annotate (or System admin)</em><br><br>Update display metadata, sort direction, or group access of a priority metric",
+        "tags": [
+          "sources"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "metric_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriorityMetricPatchBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Success"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PriorityMetricResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a priority metric",
+        "description": "<b>Permission(s) required:</b> <em>Annotate (or System admin)</em><br><br>Delete a priority metric and all scores associated with it",
+        "tags": [
+          "sources"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "metric_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/priority_metrics": {
+      "get": {
+        "summary": "List priority metrics",
+        "description": "Retrieve all science-priority metrics accessible to the current user",
+        "tags": [
+          "sources"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Register a priority metric",
+        "description": "<b>Permission(s) required:</b> <em>Annotate (or System admin)</em><br><br>Register a named science-priority metric for ranking sources",
+        "tags": [
+          "sources"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriorityMetricPostBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Success"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PriorityMetricPostResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/priority_scores/bulk": {
+      "post": {
+        "summary": "Bulk upsert object priority scores",
+        "description": "<b>Permission(s) required:</b> <em>Annotate (or System admin)</em><br><br>Upsert priority scores for many objects under one metric in a single\nrequest. Existing scores are shifted into prev_score automatically.\nWhen (origin, name) is provided and not yet registered, the metric is\ncreated automatically.\n",
+        "tags": [
+          "sources"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ObjPriorityScoreBulkPostBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Success"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/ObjPriorityScoreBulkPostResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sources/{obj_id}/priority_scores": {
+      "get": {
+        "summary": "Get priority scores for a source",
+        "description": "Retrieve all accessible priority scores attached to an object",
+        "tags": [
+          "sources"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obj_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "Upsert a priority score for a source",
+        "description": "<b>Permission(s) required:</b> <em>Annotate (or System admin)</em><br><br>Create or update one object's score under a priority metric",
+        "tags": [
+          "sources"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obj_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ObjPriorityScorePutBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Success"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/ObjPriorityScoreResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a priority score for a source",
+        "description": "<b>Permission(s) required:</b> <em>Annotate (or System admin)</em><br><br>Delete an object's priority score for the given metric",
+        "tags": [
+          "sources"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obj_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sources/{obj_id}/priority_scores/{metric_id}": {
+      "delete": {
+        "summary": "Delete a priority score for a source",
+        "description": "<b>Permission(s) required:</b> <em>Annotate (or System admin)</em><br><br>Delete an object's priority score for the given metric",
+        "tags": [
+          "sources"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obj_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "metric_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sources/{obj_id}/color_mag": {
       "get": {
         "summary": "Get color and absolute magnitude of a source",
@@ -23793,6 +24404,16 @@
               "type": "array",
               "nullable": true
             }
+          },
+          {
+            "in": "query",
+            "name": "exclude_origin",
+            "required": false,
+            "description": "When true, omit the object's origin from the assembled text.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -24081,7 +24702,7 @@
     "/api/sources/{obj_id}/annotations/gaia": {
       "post": {
         "summary": "Add Gaia annotations",
-        "description": "get Gaia parallax and magnitudes and post them as an annotation,\nbased on cross-match to the Gaia DR3.\n",
+        "description": "get Gaia parallax and magnitudes and post them as an annotation,\nbased on cross-match to the Gaia DR4.\n",
         "tags": [
           "annotations"
         ],
@@ -26170,6 +26791,36 @@
             "name": "currentUserLabeller",
             "required": false,
             "description": "If true and one of hasBeenLabelled or hasNotBeenLabelled is true, return only those objects which have been labelled/not labelled by the current user. Otherwise, return results for all users.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "priorityMetricId",
+            "required": false,
+            "description": "If provided, rank and annotate sources using this PriorityMetric ID. Defaults sortBy to 'priority' and sortOrder to the metric's direction.",
+            "schema": {
+              "type": "integer",
+              "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "priorityScoredOnly",
+            "required": false,
+            "description": "When priorityMetricId is set, return only sources with a score for that metric. Defaults to true.",
+            "schema": {
+              "default": true,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "includeExpiredPriorityScores",
+            "required": false,
+            "description": "When priorityMetricId is set, include scores whose expires_at timestamp has passed. Defaults to false.",
             "schema": {
               "default": false,
               "type": "boolean"
@@ -31830,10 +32481,11 @@
           {
             "in": "query",
             "name": "sharing_service_id",
-            "required": true,
-            "description": "The ID of the external sharing service to which the submissions belong",
+            "required": false,
+            "description": "The ID of the external sharing service to which the submissions belong. Omitted, a list spans every sharing service you can read.",
             "schema": {
-              "type": "integer"
+              "type": "integer",
+              "nullable": true
             }
           }
         ]
@@ -31902,10 +32554,11 @@
           {
             "in": "query",
             "name": "sharing_service_id",
-            "required": true,
-            "description": "The ID of the external sharing service to which the submissions belong",
+            "required": false,
+            "description": "The ID of the external sharing service to which the submissions belong. Omitted, a list spans every sharing service you can read.",
             "schema": {
-              "type": "integer"
+              "type": "integer",
+              "nullable": true
             }
           },
           {
@@ -32748,7 +33401,7 @@
             "in": "query",
             "name": "use_ztfref",
             "required": false,
-            "description": "Use ZTFref catalog for offset star positions, otherwise DR3. Defaults to True.",
+            "description": "Use ZTFref catalog for offset star positions, otherwise Gaia DR4. Defaults to True.",
             "schema": {
               "default": true,
               "type": "boolean"
@@ -34131,6 +34784,91 @@
             "required": true,
             "schema": {
               "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/sources/{obj_id}/valency": {
+      "get": {
+        "summary": "Retrieve Valency Hub publishing status and recorded works for a source",
+        "tags": [
+          "sources"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obj_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Draft, export, dry-run validate, or submit a GCN-style draft to Valency Hub (CLI v1)",
+        "tags": [
+          "sources"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          }
+        },
+        "description": "<b>Permission(s) required:</b> <em>Manage sources (or System admin)</em><br><br>",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obj_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "Record a published Valency Hub work permalink on a source",
+        "tags": [
+          "sources"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          }
+        },
+        "description": "<b>Permission(s) required:</b> <em>Manage sources (or System admin)</em><br><br>",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obj_id",
+            "required": true,
+            "schema": {
+              "type": "string"
             }
           }
         ]
@@ -55918,6 +56656,164 @@
         ],
         "additionalProperties": false
       },
+      "GroupPriorityMetric": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Group"
+              }
+            ],
+            "readOnly": true
+          },
+          "prioritymetric": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PriorityMetric"
+              }
+            ],
+            "readOnly": true
+          },
+          "group_id": {
+            "type": "integer"
+          },
+          "priority_metric_id": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "integer",
+            "description": "Unique object identifier."
+          }
+        },
+        "required": [
+          "group_id",
+          "priority_metric_id"
+        ],
+        "additionalProperties": false
+      },
+      "SingleGroupPriorityMetric": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/GroupPriorityMetric"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfGroupPriorityMetrics": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupPriorityMetric"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "GroupPriorityMetricNoID": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Group"
+              }
+            ],
+            "readOnly": true
+          },
+          "prioritymetric": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PriorityMetric"
+              }
+            ],
+            "readOnly": true
+          },
+          "group_id": {
+            "type": "integer"
+          },
+          "priority_metric_id": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "group_id",
+          "priority_metric_id"
+        ],
+        "additionalProperties": false
+      },
+      "SingleGroupPriorityMetricNoID": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/GroupPriorityMetricNoID"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfGroupPriorityMetricNoIDs": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupPriorityMetricNoID"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
       "GroupPublicRelease": {
         "type": "object",
         "properties": {
@@ -72083,6 +72979,242 @@
         ],
         "additionalProperties": false
       },
+      "ObjPriorityScore": {
+        "type": "object",
+        "properties": {
+          "obj": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Obj"
+              }
+            ],
+            "description": "The scored Obj.",
+            "readOnly": true
+          },
+          "metric": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PriorityMetric"
+              }
+            ],
+            "description": "The PriorityMetric for this score.",
+            "readOnly": true
+          },
+          "author": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/User"
+              }
+            ],
+            "description": "User who posted this score.",
+            "readOnly": true
+          },
+          "obj_id": {
+            "type": "string",
+            "description": "ID of the scored Obj."
+          },
+          "metric_id": {
+            "type": "integer",
+            "description": "ID of the PriorityMetric this score belongs to."
+          },
+          "score": {
+            "type": "number",
+            "description": "Numeric priority score used for ordering."
+          },
+          "prev_score": {
+            "type": "number",
+            "description": "Previous score recorded before the latest update.",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "description": "Short explanation of why the object received this score.",
+            "nullable": true
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Optional UTC timestamp after which this score is considered stale.",
+            "nullable": true
+          },
+          "author_id": {
+            "type": "integer",
+            "description": "ID of the User who posted this score."
+          },
+          "id": {
+            "type": "integer",
+            "description": "Unique object identifier."
+          }
+        },
+        "required": [
+          "author_id",
+          "metric_id",
+          "obj_id",
+          "score"
+        ],
+        "additionalProperties": false
+      },
+      "SingleObjPriorityScore": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ObjPriorityScore"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfObjPriorityScores": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ObjPriorityScore"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ObjPriorityScoreNoID": {
+        "type": "object",
+        "properties": {
+          "obj": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Obj"
+              }
+            ],
+            "description": "The scored Obj.",
+            "readOnly": true
+          },
+          "metric": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PriorityMetric"
+              }
+            ],
+            "description": "The PriorityMetric for this score.",
+            "readOnly": true
+          },
+          "author": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/User"
+              }
+            ],
+            "description": "User who posted this score.",
+            "readOnly": true
+          },
+          "obj_id": {
+            "type": "string",
+            "description": "ID of the scored Obj."
+          },
+          "metric_id": {
+            "type": "integer",
+            "description": "ID of the PriorityMetric this score belongs to."
+          },
+          "score": {
+            "type": "number",
+            "description": "Numeric priority score used for ordering."
+          },
+          "prev_score": {
+            "type": "number",
+            "description": "Previous score recorded before the latest update.",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "description": "Short explanation of why the object received this score.",
+            "nullable": true
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Optional UTC timestamp after which this score is considered stale.",
+            "nullable": true
+          },
+          "author_id": {
+            "type": "integer",
+            "description": "ID of the User who posted this score."
+          }
+        },
+        "required": [
+          "author_id",
+          "metric_id",
+          "obj_id",
+          "score"
+        ],
+        "additionalProperties": false
+      },
+      "SingleObjPriorityScoreNoID": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ObjPriorityScoreNoID"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfObjPriorityScoreNoIDs": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ObjPriorityScoreNoID"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
       "ObjTag": {
         "type": "object",
         "properties": {
@@ -78403,6 +79535,206 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PlannedObservationNoID"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "PriorityMetric": {
+        "type": "object",
+        "properties": {
+          "author": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/User"
+              }
+            ],
+            "description": "User who registered this metric.",
+            "readOnly": true
+          },
+          "groups": {
+            "type": "array",
+            "readOnly": true,
+            "items": {
+              "$ref": "#/components/schemas/Group"
+            }
+          },
+          "origin": {
+            "type": "string",
+            "description": "Identifier of the model, script, or service that produces this metric."
+          },
+          "name": {
+            "type": "string",
+            "description": "Machine-readable metric name, unique within an origin."
+          },
+          "display_name": {
+            "type": "string",
+            "description": "Human-readable label shown in the Source List priority selector."
+          },
+          "description": {
+            "type": "string",
+            "description": "Optional description of what this priority metric measures.",
+            "nullable": true
+          },
+          "higher_is_better": {
+            "type": "boolean",
+            "description": "Whether larger numeric scores indicate higher priority."
+          },
+          "author_id": {
+            "type": "integer",
+            "description": "ID of the User who registered this metric."
+          },
+          "id": {
+            "type": "integer",
+            "description": "Unique object identifier."
+          }
+        },
+        "required": [
+          "author_id",
+          "display_name",
+          "name",
+          "origin"
+        ],
+        "additionalProperties": false
+      },
+      "SinglePriorityMetric": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PriorityMetric"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfPriorityMetrics": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PriorityMetric"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "PriorityMetricNoID": {
+        "type": "object",
+        "properties": {
+          "author": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/User"
+              }
+            ],
+            "description": "User who registered this metric.",
+            "readOnly": true
+          },
+          "groups": {
+            "type": "array",
+            "readOnly": true,
+            "items": {
+              "$ref": "#/components/schemas/Group"
+            }
+          },
+          "origin": {
+            "type": "string",
+            "description": "Identifier of the model, script, or service that produces this metric."
+          },
+          "name": {
+            "type": "string",
+            "description": "Machine-readable metric name, unique within an origin."
+          },
+          "display_name": {
+            "type": "string",
+            "description": "Human-readable label shown in the Source List priority selector."
+          },
+          "description": {
+            "type": "string",
+            "description": "Optional description of what this priority metric measures.",
+            "nullable": true
+          },
+          "higher_is_better": {
+            "type": "boolean",
+            "description": "Whether larger numeric scores indicate higher priority."
+          },
+          "author_id": {
+            "type": "integer",
+            "description": "ID of the User who registered this metric."
+          }
+        },
+        "required": [
+          "author_id",
+          "display_name",
+          "name",
+          "origin"
+        ],
+        "additionalProperties": false
+      },
+      "SinglePriorityMetricNoID": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PriorityMetricNoID"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfPriorityMetricNoIDs": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PriorityMetricNoID"
             }
           }
         },
@@ -93100,6 +94432,99 @@
         "title": "BrokerSaveBody",
         "type": "object"
       },
+      "BrokerAlertPosition": {
+        "additionalProperties": false,
+        "description": "One named position of a multi-position alert search.",
+        "properties": {
+          "name": {
+            "description": "Key the position's alerts are returned under.",
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "ra": {
+            "description": "RA in degrees.",
+            "exclusiveMaximum": 360,
+            "minimum": 0,
+            "title": "Ra",
+            "type": "number"
+          },
+          "dec": {
+            "description": "Declination in degrees.",
+            "maximum": 90,
+            "minimum": -90,
+            "title": "Dec",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "ra",
+          "dec"
+        ],
+        "title": "BrokerAlertPosition",
+        "type": "object"
+      },
+      "BrokerAlertsPostBody": {
+        "additionalProperties": false,
+        "description": "Request body for searching a broker's alerts around many positions.",
+        "properties": {
+          "positions": {
+            "description": "Up to 100 positions with unique names.",
+            "items": {
+              "$ref": "#/components/schemas/BrokerAlertPosition"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Positions",
+            "type": "array"
+          },
+          "radius": {
+            "description": "Search radius around each position, at most 60 arcsec.",
+            "exclusiveMinimum": 0,
+            "title": "Radius",
+            "type": "number"
+          },
+          "radius_units": {
+            "default": "arcsec",
+            "description": "Units of `radius`. Defaults to arcsec.",
+            "enum": [
+              "deg",
+              "arcmin",
+              "arcsec"
+            ],
+            "title": "Radius Units",
+            "type": "string"
+          },
+          "jd_start": {
+            "default": null,
+            "description": "Earliest alert JD.",
+            "title": "Jd Start",
+            "type": "number",
+            "nullable": true
+          },
+          "jd_end": {
+            "default": null,
+            "description": "Latest alert JD.",
+            "title": "Jd End",
+            "type": "number",
+            "nullable": true
+          },
+          "survey": {
+            "default": null,
+            "description": "Survey to query.",
+            "title": "Survey",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "positions",
+          "radius"
+        ],
+        "title": "BrokerAlertsPostBody",
+        "type": "object"
+      },
       "BrokerPostBody": {
         "additionalProperties": false,
         "description": "Request body for creating a broker.",
@@ -96030,6 +97455,12 @@
             "description": "Broker the track is fetched from.",
             "title": "Broker Id",
             "type": "integer"
+          },
+          "survey": {
+            "default": "ZTF",
+            "description": "Survey the track is from.",
+            "title": "Survey",
+            "type": "string"
           },
           "submitter": {
             "default": null,
@@ -101920,6 +103351,1001 @@
         "title": "SourceInterestPostBody",
         "type": "object"
       },
+      "PriorityMetricPostBody": {
+        "additionalProperties": false,
+        "description": "Request body for registering a priority metric.",
+        "properties": {
+          "origin": {
+            "description": "Identifier of the model, script, or service producing this metric.",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Origin",
+            "type": "string"
+          },
+          "name": {
+            "description": "Machine-readable metric name, unique within an origin.",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "display_name": {
+            "default": null,
+            "description": "Human-readable label shown in the Source List dropdown. Defaults to '<origin>: <name>'.",
+            "title": "Display Name",
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "default": null,
+            "description": "Optional description of what this priority metric measures.",
+            "title": "Description",
+            "maxLength": 1024,
+            "type": "string",
+            "nullable": true
+          },
+          "higher_is_better": {
+            "default": true,
+            "description": "Whether larger scores indicate higher priority. Defaults to true.",
+            "title": "Higher Is Better",
+            "type": "boolean"
+          },
+          "group_ids": {
+            "description": "Groups allowed to view this metric.",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 1,
+            "title": "Group Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "origin",
+          "name",
+          "group_ids"
+        ],
+        "title": "PriorityMetricPostBody",
+        "type": "object"
+      },
+      "PriorityMetricPostResponse": {
+        "additionalProperties": false,
+        "description": "Data payload returned when registering a priority metric.",
+        "properties": {
+          "id": {
+            "description": "New priority metric ID.",
+            "title": "Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "PriorityMetricPostResponse",
+        "type": "object"
+      },
+      "PriorityMetricPatchBody": {
+        "additionalProperties": false,
+        "description": "Request body for updating a priority metric.",
+        "properties": {
+          "display_name": {
+            "default": null,
+            "description": "Updated human-readable label.",
+            "title": "Display Name",
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "default": null,
+            "description": "Updated description.",
+            "title": "Description",
+            "maxLength": 1024,
+            "type": "string",
+            "nullable": true
+          },
+          "higher_is_better": {
+            "default": null,
+            "description": "Whether larger scores indicate higher priority.",
+            "title": "Higher Is Better",
+            "type": "boolean",
+            "nullable": true
+          },
+          "group_ids": {
+            "default": null,
+            "description": "Updated list of group IDs allowed to view this metric.",
+            "title": "Group Ids",
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "nullable": true
+          }
+        },
+        "title": "PriorityMetricPatchBody",
+        "type": "object"
+      },
+      "FilterResponse": {
+        "additionalProperties": false,
+        "description": "An alert-stream filter belonging to a group.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "created_at": {
+            "default": null,
+            "title": "Created At",
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "modified": {
+            "default": null,
+            "title": "Modified",
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "default": null,
+            "title": "Name",
+            "type": "string",
+            "nullable": true
+          },
+          "stream_id": {
+            "default": null,
+            "title": "Stream Id",
+            "type": "integer",
+            "nullable": true
+          },
+          "group_id": {
+            "default": null,
+            "title": "Group Id",
+            "type": "integer",
+            "nullable": true
+          },
+          "broker_id": {
+            "default": null,
+            "title": "Broker Id",
+            "type": "integer",
+            "nullable": true
+          },
+          "altdata": {
+            "default": null,
+            "title": "Altdata",
+            "additionalProperties": true,
+            "type": "object",
+            "nullable": true
+          },
+          "autosave": {
+            "default": null,
+            "title": "Autosave",
+            "type": "boolean",
+            "nullable": true
+          },
+          "stream": {
+            "default": null,
+            "$ref": "#/components/schemas/StreamResponse",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "FilterResponse",
+        "type": "object"
+      },
+      "GroupMemberResponse": {
+        "additionalProperties": false,
+        "description": "A group member as assembled by the ``GET /api/groups/{id}`` handler.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "username": {
+            "default": null,
+            "title": "Username",
+            "type": "string",
+            "nullable": true
+          },
+          "first_name": {
+            "default": null,
+            "title": "First Name",
+            "type": "string",
+            "nullable": true
+          },
+          "last_name": {
+            "default": null,
+            "title": "Last Name",
+            "type": "string",
+            "nullable": true
+          },
+          "contact_email": {
+            "default": null,
+            "title": "Contact Email",
+            "type": "string",
+            "nullable": true
+          },
+          "contact_phone": {
+            "default": null,
+            "title": "Contact Phone",
+            "type": "string",
+            "nullable": true
+          },
+          "oauth_uid": {
+            "default": null,
+            "title": "Oauth Uid",
+            "type": "string",
+            "nullable": true
+          },
+          "admin": {
+            "default": null,
+            "title": "Admin",
+            "type": "boolean",
+            "nullable": true
+          },
+          "can_save": {
+            "default": null,
+            "title": "Can Save",
+            "type": "boolean",
+            "nullable": true
+          },
+          "can_share_photometry": {
+            "default": null,
+            "title": "Can Share Photometry",
+            "type": "boolean",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "GroupMemberResponse",
+        "type": "object"
+      },
+      "GroupResponse": {
+        "additionalProperties": false,
+        "description": "A SkyPortal group.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "created_at": {
+            "default": null,
+            "title": "Created At",
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "modified": {
+            "default": null,
+            "title": "Modified",
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "nickname": {
+            "default": null,
+            "title": "Nickname",
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "default": null,
+            "title": "Description",
+            "type": "string",
+            "nullable": true
+          },
+          "private": {
+            "default": null,
+            "title": "Private",
+            "type": "boolean",
+            "nullable": true
+          },
+          "auto_accept_requests": {
+            "default": null,
+            "title": "Auto Accept Requests",
+            "type": "boolean",
+            "nullable": true
+          },
+          "discoverable_data": {
+            "default": null,
+            "title": "Discoverable Data",
+            "type": "boolean",
+            "nullable": true
+          },
+          "single_user_group": {
+            "default": false,
+            "title": "Single User Group",
+            "type": "boolean"
+          },
+          "streams": {
+            "default": null,
+            "title": "Streams",
+            "items": {
+              "$ref": "#/components/schemas/StreamResponse"
+            },
+            "type": "array",
+            "nullable": true
+          },
+          "filters": {
+            "default": null,
+            "title": "Filters",
+            "items": {
+              "$ref": "#/components/schemas/FilterResponse"
+            },
+            "type": "array",
+            "nullable": true
+          },
+          "group_users": {
+            "default": null,
+            "title": "Group Users",
+            "items": {
+              "$ref": "#/components/schemas/GroupUserResponse"
+            },
+            "type": "array",
+            "nullable": true
+          },
+          "users": {
+            "default": null,
+            "title": "Users",
+            "items": {
+              "$ref": "#/components/schemas/GroupMemberResponse"
+            },
+            "type": "array",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "GroupResponse",
+        "type": "object"
+      },
+      "GroupUserResponse": {
+        "additionalProperties": false,
+        "description": "A user's membership of a group (the ``GroupUser`` join model).",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "created_at": {
+            "default": null,
+            "title": "Created At",
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "modified": {
+            "default": null,
+            "title": "Modified",
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "group_id": {
+            "default": null,
+            "title": "Group Id",
+            "type": "integer",
+            "nullable": true
+          },
+          "user_id": {
+            "default": null,
+            "title": "User Id",
+            "type": "integer",
+            "nullable": true
+          },
+          "admin": {
+            "default": null,
+            "title": "Admin",
+            "type": "boolean",
+            "nullable": true
+          },
+          "can_save": {
+            "default": null,
+            "title": "Can Save",
+            "type": "boolean",
+            "nullable": true
+          },
+          "can_share_photometry": {
+            "default": null,
+            "title": "Can Share Photometry",
+            "type": "boolean",
+            "nullable": true
+          },
+          "user": {
+            "default": null,
+            "$ref": "#/components/schemas/UserResponse",
+            "nullable": true
+          },
+          "group": {
+            "default": null,
+            "$ref": "#/components/schemas/GroupResponse",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "GroupUserResponse",
+        "type": "object"
+      },
+      "StreamResponse": {
+        "additionalProperties": false,
+        "description": "An alert stream, e.g. a survey's public alerts.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "created_at": {
+            "default": null,
+            "title": "Created At",
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "modified": {
+            "default": null,
+            "title": "Modified",
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "altdata": {
+            "default": null,
+            "title": "Altdata",
+            "additionalProperties": true,
+            "type": "object",
+            "nullable": true
+          },
+          "auto_join": {
+            "default": null,
+            "title": "Auto Join",
+            "type": "boolean",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "StreamResponse",
+        "type": "object"
+      },
+      "UserResponse": {
+        "additionalProperties": false,
+        "description": "A SkyPortal user (baselayer ``User``).",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "created_at": {
+            "default": null,
+            "title": "Created At",
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "modified": {
+            "default": null,
+            "title": "Modified",
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          },
+          "first_name": {
+            "default": null,
+            "title": "First Name",
+            "type": "string",
+            "nullable": true
+          },
+          "last_name": {
+            "default": null,
+            "title": "Last Name",
+            "type": "string",
+            "nullable": true
+          },
+          "bio": {
+            "default": null,
+            "title": "Bio",
+            "type": "string",
+            "nullable": true
+          },
+          "affiliations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Affiliations",
+            "type": "array"
+          },
+          "contact_email": {
+            "default": null,
+            "title": "Contact Email",
+            "type": "string",
+            "nullable": true
+          },
+          "contact_phone": {
+            "default": null,
+            "title": "Contact Phone",
+            "type": "string",
+            "nullable": true
+          },
+          "oauth_uid": {
+            "default": null,
+            "title": "Oauth Uid",
+            "type": "string",
+            "nullable": true
+          },
+          "is_bot": {
+            "default": null,
+            "title": "Is Bot",
+            "type": "boolean",
+            "nullable": true
+          },
+          "expiration_date": {
+            "default": null,
+            "title": "Expiration Date",
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "acls": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Acls",
+            "type": "array"
+          },
+          "gravatar_url": {
+            "default": null,
+            "title": "Gravatar Url",
+            "type": "string",
+            "nullable": true
+          },
+          "groups": {
+            "default": null,
+            "title": "Groups",
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/GroupResponse"
+                },
+                "type": "array"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ],
+            "nullable": true
+          },
+          "streams": {
+            "default": null,
+            "title": "Streams",
+            "items": {
+              "$ref": "#/components/schemas/StreamResponse"
+            },
+            "type": "array",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "username"
+        ],
+        "title": "UserResponse",
+        "type": "object"
+      },
+      "PriorityMetricResponse": {
+        "additionalProperties": false,
+        "description": "A registered science-priority metric.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "created_at": {
+            "default": null,
+            "title": "Created At",
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "modified": {
+            "default": null,
+            "title": "Modified",
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "origin": {
+            "title": "Origin",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "description": {
+            "default": null,
+            "title": "Description",
+            "type": "string",
+            "nullable": true
+          },
+          "higher_is_better": {
+            "default": true,
+            "title": "Higher Is Better",
+            "type": "boolean"
+          },
+          "author_id": {
+            "default": null,
+            "title": "Author Id",
+            "type": "integer",
+            "nullable": true
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GroupResponse"
+            },
+            "title": "Groups",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "origin",
+          "name",
+          "display_name"
+        ],
+        "title": "PriorityMetricResponse",
+        "type": "object"
+      },
+      "ObjPriorityScoreItem": {
+        "additionalProperties": false,
+        "description": "A single object's priority score entry in a bulk upsert payload.",
+        "properties": {
+          "obj_id": {
+            "description": "ID of the scored Obj.",
+            "minLength": 1,
+            "title": "Obj Id",
+            "type": "string"
+          },
+          "score": {
+            "description": "Finite numeric priority score used for ordering.",
+            "title": "Score",
+            "type": "number"
+          },
+          "reason": {
+            "default": null,
+            "description": "Short explanation of why the object received this score.",
+            "title": "Reason",
+            "maxLength": 512,
+            "type": "string",
+            "nullable": true
+          },
+          "expires_at": {
+            "default": null,
+            "description": "Optional UTC timestamp after which this score is treated as expired.",
+            "title": "Expires At",
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "obj_id",
+          "score"
+        ],
+        "title": "ObjPriorityScoreItem",
+        "type": "object"
+      },
+      "ObjPriorityScoreBulkPostBody": {
+        "additionalProperties": false,
+        "description": "Request body for bulk-upserting priority scores for a metric.",
+        "properties": {
+          "metric_id": {
+            "default": null,
+            "description": "Existing PriorityMetric ID. Provide either metric_id or (origin, name).",
+            "title": "Metric Id",
+            "type": "integer",
+            "nullable": true
+          },
+          "origin": {
+            "default": null,
+            "description": "Metric origin (used with name; auto-registers metric if absent).",
+            "title": "Origin",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "default": null,
+            "description": "Metric name (used with origin; auto-registers metric if absent).",
+            "title": "Name",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string",
+            "nullable": true
+          },
+          "display_name": {
+            "default": null,
+            "description": "Human-readable label used if auto-registering the metric.",
+            "title": "Display Name",
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "default": null,
+            "description": "Description used if auto-registering the metric.",
+            "title": "Description",
+            "maxLength": 1024,
+            "type": "string",
+            "nullable": true
+          },
+          "higher_is_better": {
+            "default": true,
+            "description": "Sort direction used if auto-registering the metric.",
+            "title": "Higher Is Better",
+            "type": "boolean"
+          },
+          "group_ids": {
+            "default": null,
+            "description": "Group IDs allowed to view the metric, required if auto-registering it.",
+            "title": "Group Ids",
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "nullable": true
+          },
+          "scores": {
+            "description": "List of scores to upsert (1 to 5000).",
+            "items": {
+              "$ref": "#/components/schemas/ObjPriorityScoreItem"
+            },
+            "maxItems": 5000,
+            "minItems": 1,
+            "title": "Scores",
+            "type": "array"
+          }
+        },
+        "required": [
+          "scores"
+        ],
+        "title": "ObjPriorityScoreBulkPostBody",
+        "type": "object"
+      },
+      "ObjPriorityScoreBulkPostResponse": {
+        "additionalProperties": false,
+        "description": "Summary returned after bulk-upserting priority scores.",
+        "properties": {
+          "metric_id": {
+            "description": "ID of the PriorityMetric updated.",
+            "title": "Metric Id",
+            "type": "integer"
+          },
+          "upserted": {
+            "description": "Number of object scores created or updated.",
+            "title": "Upserted",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "metric_id",
+          "upserted"
+        ],
+        "title": "ObjPriorityScoreBulkPostResponse",
+        "type": "object"
+      },
+      "ObjPriorityScorePutBody": {
+        "additionalProperties": false,
+        "description": "Request body for upserting a single object's priority score.",
+        "properties": {
+          "metric_id": {
+            "default": null,
+            "description": "Existing PriorityMetric ID. Provide either metric_id or (origin, name).",
+            "title": "Metric Id",
+            "type": "integer",
+            "nullable": true
+          },
+          "origin": {
+            "default": null,
+            "description": "Metric origin (used with name; auto-registers metric if absent).",
+            "title": "Origin",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "default": null,
+            "description": "Metric name (used with origin; auto-registers metric if absent).",
+            "title": "Name",
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string",
+            "nullable": true
+          },
+          "display_name": {
+            "default": null,
+            "description": "Human-readable label used if auto-registering the metric.",
+            "title": "Display Name",
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "default": null,
+            "description": "Description used if auto-registering the metric.",
+            "title": "Description",
+            "maxLength": 1024,
+            "type": "string",
+            "nullable": true
+          },
+          "higher_is_better": {
+            "default": true,
+            "description": "Sort direction used if auto-registering the metric.",
+            "title": "Higher Is Better",
+            "type": "boolean"
+          },
+          "group_ids": {
+            "default": null,
+            "description": "Group IDs allowed to view the metric, required if auto-registering it.",
+            "title": "Group Ids",
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "nullable": true
+          },
+          "score": {
+            "description": "Finite numeric priority score used for ordering.",
+            "title": "Score",
+            "type": "number"
+          },
+          "reason": {
+            "default": null,
+            "description": "Short explanation of why the object received this score.",
+            "title": "Reason",
+            "maxLength": 512,
+            "type": "string",
+            "nullable": true
+          },
+          "expires_at": {
+            "default": null,
+            "description": "Optional UTC timestamp after which this score is treated as expired.",
+            "title": "Expires At",
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "score"
+        ],
+        "title": "ObjPriorityScorePutBody",
+        "type": "object"
+      },
+      "ObjPriorityScoreResponse": {
+        "additionalProperties": false,
+        "description": "A stored priority score for an object under a metric.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "created_at": {
+            "default": null,
+            "title": "Created At",
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "modified": {
+            "default": null,
+            "title": "Modified",
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "obj_id": {
+            "title": "Obj Id",
+            "type": "string"
+          },
+          "metric_id": {
+            "title": "Metric Id",
+            "type": "integer"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "prev_score": {
+            "default": null,
+            "title": "Prev Score",
+            "type": "number",
+            "nullable": true
+          },
+          "reason": {
+            "default": null,
+            "title": "Reason",
+            "type": "string",
+            "nullable": true
+          },
+          "expires_at": {
+            "default": null,
+            "title": "Expires At",
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "author_id": {
+            "default": null,
+            "title": "Author Id",
+            "type": "integer",
+            "nullable": true
+          },
+          "metric": {
+            "default": null,
+            "$ref": "#/components/schemas/PriorityMetricResponse",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "obj_id",
+          "metric_id",
+          "score"
+        ],
+        "title": "ObjPriorityScoreResponse",
+        "type": "object"
+      },
       "ObjGcnEventPostBody": {
         "additionalProperties": false,
         "properties": {
@@ -102127,7 +104553,7 @@
         "description": "Request body for posting Gaia cross-match annotations.",
         "properties": {
           "catalog": {
-            "default": "gaiadr3.gaia_source",
+            "default": "gaiadr4.gaia_source",
             "description": "The name of the catalog key, associated with a catalog cross match, from which the data should be retrieved. Defaults to `cross_match.gaia.catalog` in the config.",
             "title": "Catalog",
             "type": "string"
