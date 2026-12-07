@@ -1127,6 +1127,16 @@
           },
           {
             "in": "query",
+            "name": "includeSummaryCard",
+            "required": false,
+            "description": "Boolean indicating whether to include the summary card of the analysis (built from its data) in the response. Only works for single analysis requests; source lists always include it. Defaults to false.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
             "name": "includeFilename",
             "required": false,
             "description": "Boolean indicating whether to include the filename of the data associated with the analysis in the response. Defaults to false.",
@@ -1208,6 +1218,16 @@
             "name": "includeAnalysisData",
             "required": false,
             "description": "Boolean indicating whether to include the data associated with the analysis in the response. Could be a large amount of data. Only works for single analysis requests. Defaults to false.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "includeSummaryCard",
+            "required": false,
+            "description": "Boolean indicating whether to include the summary card of the analysis (built from its data) in the response. Only works for single analysis requests; source lists always include it. Defaults to false.",
             "schema": {
               "default": false,
               "type": "boolean"
@@ -1572,6 +1592,16 @@
           },
           {
             "in": "query",
+            "name": "includeSummaryCard",
+            "required": false,
+            "description": "Boolean indicating whether to include the summary card of the analysis (built from its data) in the response. Only works for single analysis requests; source lists always include it. Defaults to false.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
             "name": "includeFilename",
             "required": false,
             "description": "Boolean indicating whether to include the filename of the data associated with the analysis in the response. Defaults to false.",
@@ -1645,6 +1675,16 @@
             "name": "includeAnalysisData",
             "required": false,
             "description": "Boolean indicating whether to include the data associated with the analysis in the response. Could be a large amount of data. Only works for single analysis requests. Defaults to false.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "includeSummaryCard",
+            "required": false,
+            "description": "Boolean indicating whether to include the summary card of the analysis (built from its data) in the response. Only works for single analysis requests; source lists always include it. Defaults to false.",
             "schema": {
               "default": false,
               "type": "boolean"
@@ -12450,6 +12490,204 @@
             }
           }
         ]
+      }
+    },
+    "/api/gcn_event/{dateobs}/publication_report": {
+      "get": {
+        "summary": "Retrieve Valency Hub publishing status and recorded works for a GCN event",
+        "tags": [
+          "gcn events"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dateobs",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Draft, export, dry-run validate, or submit a GCN Event follow-up report to Valency Hub",
+        "tags": [
+          "gcn events"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dateobs",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "Record a Valency Hub work permalink on a GCN event",
+        "tags": [
+          "gcn events"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          }
+        },
+        "description": "<b>Permission(s) required:</b> <em>Manage GCNs (or System admin)</em><br><br>",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dateobs",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/gcn_circulars/auth": {
+      "get": {
+        "summary": "Retrieve current user's NASA GCN Circular OAuth2 connection status",
+        "tags": [
+          "gcn events"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Disconnect current user's stored NASA GCN Circular OAuth2 credentials",
+        "tags": [
+          "gcn events"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gcn_circulars/auth/authorize": {
+      "get": {
+        "summary": "Initiate NASA GCN OAuth2 Authorization Code (+ PKCE) login for circular submission",
+        "tags": [
+          "gcn events"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "format",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "redirect",
+                "json"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Redirect to NASA GCN OAuth2 authorization screen"
+          }
+        }
+      }
+    },
+    "/api/gcn_circulars/auth/callback": {
+      "get": {
+        "summary": "Complete NASA GCN OAuth2 Authorization Code callback and store encrypted user tokens",
+        "tags": [
+          "gcn events"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "code",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error_description",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirect back to the Publication Reports page with status"
+          }
+        }
       }
     },
     "/api/gcn_event/{dateobs}": {
@@ -32697,6 +32935,49 @@
         }
       }
     },
+    "/api/sharing_service/publication_reports": {
+      "get": {
+        "summary": "Retrieve status of generated, reviewed, and published Valency/AstroNote/GCN reports",
+        "tags": [
+          "sharing services"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 30
+            }
+          },
+          {
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "valency",
+                "astronote",
+                "gcn_circular"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sharing_service/{sharing_service_id}/coauthor/{user_id}": {
       "post": {
         "summary": "Add a coauthor to an external sharing service",
@@ -34790,6 +35071,91 @@
       }
     },
     "/api/sources/{obj_id}/valency": {
+      "get": {
+        "summary": "Retrieve Valency Hub publishing status and recorded works for a source",
+        "tags": [
+          "sources"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obj_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Draft, export, dry-run validate, or submit a GCN-style draft to Valency Hub (CLI v1)",
+        "tags": [
+          "sources"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          }
+        },
+        "description": "<b>Permission(s) required:</b> <em>Manage sources (or System admin)</em><br><br>",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obj_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "Record a published Valency Hub work permalink on a source",
+        "tags": [
+          "sources"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          }
+        },
+        "description": "<b>Permission(s) required:</b> <em>Manage sources (or System admin)</em><br><br>",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obj_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/sources/{obj_id}/publication_report": {
       "get": {
         "summary": "Retrieve Valency Hub publishing status and recorded works for a source",
         "tags": [
@@ -80143,6 +80509,186 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PublicSourcePageNoID"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "PublicationCredential": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/User"
+              }
+            ],
+            "description": "The owner of these publication credentials.",
+            "readOnly": true
+          },
+          "user_id": {
+            "type": "integer",
+            "description": "The user these outbound publication credentials belong to."
+          },
+          "provider": {
+            "type": "string",
+            "description": "Outbound publication provider key (e.g. 'gcn')."
+          },
+          "account_username": {
+            "type": "string",
+            "description": "Non-secret upstream account identifier shown in UI status badges.",
+            "nullable": true
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC timestamp when the cached access token expires, if known.",
+            "nullable": true
+          },
+          "_altdata": {
+            "type": "string",
+            "description": "Encrypted credential payload (access_token, refresh_token, PKCE state). Never serialized back to clients.",
+            "nullable": true
+          },
+          "id": {
+            "type": "integer",
+            "description": "Unique object identifier."
+          }
+        },
+        "required": [
+          "provider",
+          "user_id"
+        ],
+        "additionalProperties": false
+      },
+      "SinglePublicationCredential": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PublicationCredential"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfPublicationCredentials": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicationCredential"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "PublicationCredentialNoID": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/User"
+              }
+            ],
+            "description": "The owner of these publication credentials.",
+            "readOnly": true
+          },
+          "user_id": {
+            "type": "integer",
+            "description": "The user these outbound publication credentials belong to."
+          },
+          "provider": {
+            "type": "string",
+            "description": "Outbound publication provider key (e.g. 'gcn')."
+          },
+          "account_username": {
+            "type": "string",
+            "description": "Non-secret upstream account identifier shown in UI status badges.",
+            "nullable": true
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC timestamp when the cached access token expires, if known.",
+            "nullable": true
+          },
+          "_altdata": {
+            "type": "string",
+            "description": "Encrypted credential payload (access_token, refresh_token, PKCE state). Never serialized back to clients.",
+            "nullable": true
+          }
+        },
+        "required": [
+          "provider",
+          "user_id"
+        ],
+        "additionalProperties": false
+      },
+      "SinglePublicationCredentialNoID": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PublicationCredentialNoID"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfPublicationCredentialNoIDs": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicationCredentialNoID"
             }
           }
         },
