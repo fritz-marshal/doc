@@ -4123,7 +4123,7 @@
             "in": "query",
             "name": "radius",
             "required": false,
-            "description": "Search radius.",
+            "description": "Search radius, at most 3600 arcsec.",
             "schema": {
               "type": "number",
               "nullable": true
@@ -32014,6 +32014,54 @@
             }
           }
         }
+      }
+    },
+    "/api/teams/{team_id}/{image}": {
+      "get": {
+        "summary": "Get a team image",
+        "description": "Serve a logo or background image uploaded to a team",
+        "tags": [
+          "teams"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "team_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "image",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/telescope/{telescope_id}": {
