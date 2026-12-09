@@ -12329,7 +12329,7 @@
     "/api/gcn_event/circulars": {
       "get": {
         "summary": "Get the newest GCN circulars",
-        "description": "The newest GCN circulars recorded on events the requester can read,\nhighest circular number first. A circular is recorded only once it\nhas been matched to an event in the database.\n",
+        "description": "The newest GCN circulars recorded on events the requester can read,\nor on one event given its dateobs, highest circular number first. A\ncircular is recorded only once it has been matched to an event in\nthe database. This lists subjects; read a circular's text with\n/api/gcn_circulars/{circular_id}.\n",
         "tags": [
           "gcn events"
         ],
@@ -12364,6 +12364,16 @@
               "maximum": 100,
               "minimum": 1,
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dateobs",
+            "required": false,
+            "description": "Only circulars recorded on this event.",
+            "schema": {
+              "type": "string",
+              "nullable": true
             }
           }
         ]
@@ -12605,6 +12615,45 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/gcn_circulars/{circular_id}": {
+      "get": {
+        "summary": "Read one GCN circular",
+        "description": "The full text of a circular stored in SkyPortal, with the event it\nreports on. Circulars are stored as they are ingested, about events\nalready in the database.\n",
+        "tags": [
+          "gcn events"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "circular_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -32985,7 +33034,7 @@
     },
     "/api/sharing_service/publication_reports": {
       "get": {
-        "summary": "Retrieve status of generated, reviewed, and published Valency/AstroNote/GCN reports",
+        "summary": "Retrieve status of generated, reviewed, and published Valency/AstroNote/GCN/ATel reports",
         "tags": [
           "sharing services"
         ],
@@ -33008,7 +33057,8 @@
               "enum": [
                 "valency",
                 "astronote",
-                "gcn_circular"
+                "gcn_circular",
+                "atel"
               ]
             }
           }
@@ -35286,6 +35336,93 @@
             }
           }
         ]
+      }
+    },
+    "/api/sources/{obj_id}/publication_report/check": {
+      "post": {
+        "summary": "Check a draft circular or AstroNote against a source's records",
+        "description": "Runs the deterministic pre-publication checks on a draft without\nsaving it or calling a model: redshifts and GRB names the records do\nnot support, \"within\" claims for a source outside an error circle, a\nco-located record holding data this one lacks, and a first detection\nfrom forced photometry called an alert. Uses every record the caller\ncan read.\n",
+        "tags": [
+          "sources"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obj_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/sources/{obj_id}/colocated_records": {
+      "get": {
+        "summary": "Get the other records of a source's transient",
+        "description": "Objects within 5 arcseconds of the source, saved or not, with how\nmany classifications, detections and comments the caller can see on\neach. is_richer marks one holding a redshift, classifications or\ncomments this source lacks, or a much longer light curve. A TNS-named\nrecord and the survey's own record of a transient are often separate.\n",
+        "tags": [
+          "sources"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obj_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/public/sources/{source_id}/{version_hash}///": {
@@ -40266,6 +40403,10 @@
             "description": "Taxonomy in which this Classification was made.",
             "readOnly": true
           },
+          "taxonomy_name": {
+            "type": "string",
+            "readOnly": true
+          },
           "author": {
             "allOf": [
               {
@@ -40604,6 +40745,10 @@
               }
             ],
             "description": "Taxonomy in which this Classification was made.",
+            "readOnly": true
+          },
+          "taxonomy_name": {
+            "type": "string",
             "readOnly": true
           },
           "author": {
@@ -49274,6 +49419,216 @@
         ],
         "additionalProperties": false
       },
+      "GcnCircular": {
+        "type": "object",
+        "properties": {
+          "gcnevent": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GcnEvent"
+              }
+            ],
+            "description": "The GcnEvent this circular reports on.",
+            "readOnly": true
+          },
+          "dateobs": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "circular_id": {
+            "type": "integer",
+            "description": "The circular's number in GCN Circulars."
+          },
+          "event_id": {
+            "type": "string",
+            "description": "The designation GCN assigned the circular's event, e.g. 'GRB 251205A'.",
+            "nullable": true
+          },
+          "subject": {
+            "type": "string",
+            "description": "The circular's subject."
+          },
+          "body": {
+            "type": "string",
+            "description": "The circular's text."
+          },
+          "submitter": {
+            "type": "string",
+            "description": "Who submitted it.",
+            "nullable": true
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When GCN published the circular, as opposed to when this row was written.",
+            "nullable": true
+          },
+          "format": {
+            "type": "string",
+            "description": "The body's format, e.g. 'text/markdown'.",
+            "nullable": true
+          },
+          "id": {
+            "type": "integer",
+            "description": "Unique object identifier."
+          }
+        },
+        "required": [
+          "body",
+          "circular_id",
+          "dateobs",
+          "subject"
+        ],
+        "additionalProperties": false
+      },
+      "SingleGcnCircular": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/GcnCircular"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfGcnCirculars": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GcnCircular"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "GcnCircularNoID": {
+        "type": "object",
+        "properties": {
+          "gcnevent": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GcnEvent"
+              }
+            ],
+            "description": "The GcnEvent this circular reports on.",
+            "readOnly": true
+          },
+          "dateobs": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "circular_id": {
+            "type": "integer",
+            "description": "The circular's number in GCN Circulars."
+          },
+          "event_id": {
+            "type": "string",
+            "description": "The designation GCN assigned the circular's event, e.g. 'GRB 251205A'.",
+            "nullable": true
+          },
+          "subject": {
+            "type": "string",
+            "description": "The circular's subject."
+          },
+          "body": {
+            "type": "string",
+            "description": "The circular's text."
+          },
+          "submitter": {
+            "type": "string",
+            "description": "Who submitted it.",
+            "nullable": true
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When GCN published the circular, as opposed to when this row was written.",
+            "nullable": true
+          },
+          "format": {
+            "type": "string",
+            "description": "The body's format, e.g. 'text/markdown'.",
+            "nullable": true
+          }
+        },
+        "required": [
+          "body",
+          "circular_id",
+          "dateobs",
+          "subject"
+        ],
+        "additionalProperties": false
+      },
+      "SingleGcnCircularNoID": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/GcnCircularNoID"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfGcnCircularNoIDs": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GcnCircularNoID"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
       "GcnEvent": {
         "type": "object",
         "properties": {
@@ -49312,6 +49667,13 @@
             "readOnly": true,
             "items": {
               "$ref": "#/components/schemas/GcnEventExtraction"
+            }
+          },
+          "circular_texts": {
+            "type": "array",
+            "readOnly": true,
+            "items": {
+              "$ref": "#/components/schemas/GcnCircular"
             }
           },
           "reports": {
@@ -50813,6 +51175,13 @@
             "readOnly": true,
             "items": {
               "$ref": "#/components/schemas/GcnEventExtraction"
+            }
+          },
+          "circular_texts": {
+            "type": "array",
+            "readOnly": true,
+            "items": {
+              "$ref": "#/components/schemas/GcnCircular"
             }
           },
           "reports": {
