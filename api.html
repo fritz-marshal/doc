@@ -24231,7 +24231,7 @@
     "/api/duplicate_scheduling": {
       "get": {
         "summary": "Objects you have scheduled that another group has too",
-        "description": "For every object with a follow-up request you can read, report whether a group you are not in has one as well: which instrument and which group, so the two can be reconciled before the night rather than after it. Nothing about either request's payload is returned. Answers the question a shared instance cannot otherwise answer -- is someone else about to spend their time on this?\n",
+        "description": "For every object with a follow-up request you can read, report whether a group you are not in has one as well: which instrument and which group, so the two can be reconciled before the night rather than after it, plus the ids of your requests it overlaps. Nothing about either request's payload is returned. Answers the question a shared instance cannot otherwise answer -- is someone else about to spend their time on this?\n",
         "tags": [
           "sources",
           "data sharing"
@@ -77090,6 +77090,20 @@
               }
             ],
             "description": "Magnitude zeropoint, given by `zp` in the equation `m = -2.5 log10(flux) + zp`. `m` is the magnitude of the object in the magnitude system `magsys`. Can be given as a scalar or a 1D list. Null values not allowed."
+          },
+          "limiting_mag": {
+            "oneOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
+            ],
+            "description": "Optional limiting magnitude reported by the survey in the magnitude system `magsys`. Can be a scalar or a 1D list."
           },
           "ref_flux": {
             "oneOf": [
