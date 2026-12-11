@@ -15392,6 +15392,235 @@
         ]
       }
     },
+    "/api/groups/{group_id}/sync_links/{link_id}/accept": {
+      "post": {
+        "summary": "Accept an incoming sync link proposal",
+        "description": "Group admins only. Creates the sync bot, issues its token and ships it back to the sender over the peer channel.",
+        "tags": [
+          "sync links"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/groups/{group_id}/sync_links/{link_id}/reject": {
+      "post": {
+        "summary": "Reject an incoming sync link proposal",
+        "tags": [
+          "sync links"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/groups/{group_id}/sync_links/{link_id})?": {
+      "get": {
+        "summary": "List a group's sync links, or fetch one by id",
+        "tags": [
+          "sync links"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Propose an outgoing sync link to a peer group",
+        "description": "Group admins only. Calls the peer's /api/sync_links/propose endpoint and stores the returned remote id.",
+        "tags": [
+          "sync links"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Remove a sync link",
+        "description": "Deletes the sender's token and expires the receiver-side bot, then best-effort notifies the peer so both sides end up removed.",
+        "tags": [
+          "sync links"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
     "/api/groups/{group_id}": {
       "get": {
         "summary": "Get a group",
@@ -22392,6 +22621,381 @@
         }
       }
     },
+    "/api/peer_instances/{peer_id}/groups": {
+      "get": {
+        "summary": "List a peer's groups",
+        "description": "Group admins only. Proxies the peer's /api/groups with the stored super-admin token; returns non-single-user groups for the link picker.",
+        "tags": [
+          "peer instances"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "peer_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/peer_instances/{peer_id})?": {
+      "get": {
+        "summary": "List plugged peer instances, or fetch one by id",
+        "description": "Any authenticated user can read. The stored super-admin token is never returned.",
+        "tags": [
+          "peer instances"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "peer_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Plug a new peer instance",
+        "description": "<b>Permission(s) required:</b> <em>System admin (or System admin)</em><br><br>Smoke-tests the peer with a System-admin-gated call before storing the credential.",
+        "tags": [
+          "peer instances"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "peer_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "summary": "Update a plugged peer instance",
+        "description": "<b>Permission(s) required:</b> <em>System admin (or System admin)</em><br><br>Re-runs the plug-time smoke test if URL or token changes.",
+        "tags": [
+          "peer instances"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "peer_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Remove a plugged peer instance",
+        "description": "<b>Permission(s) required:</b> <em>System admin (or System admin)</em><br><br>Refuses removal while any sync link still references it.",
+        "tags": [
+          "peer instances"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "peer_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/sync_links/handshake": {
+      "get": {
+        "summary": "Peer-only reachability + canonical URL probe",
+        "description": "<b>Permission(s) required:</b> <em>Sync peers (or System admin)</em><br><br>Returns this instance's canonical base URL. Used by a peer to smoke-test its stored credential at plug time and to discover the URL to match proposals against.",
+        "tags": [
+          "sync links"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sync_links/groups": {
+      "get": {
+        "summary": "Peer-only list of this instance's groups",
+        "description": "<b>Permission(s) required:</b> <em>Sync peers (or System admin)</em><br><br>Returns non-single-user groups ({id, name}) for the peer's link picker. Replaces the former /api/groups call.",
+        "tags": [
+          "sync links"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sync_links/propose": {
+      "post": {
+        "summary": "Receive a sync link proposal from a peer",
+        "description": "<b>Permission(s) required:</b> <em>Sync peers (or System admin)</em><br><br>Peer-triggered endpoint. Stores an incoming row and notifies every admin of the target group.",
+        "tags": [
+          "sync links"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sync_links/{link_id}/accepted": {
+      "post": {
+        "summary": "Receive an acceptance notification from a peer",
+        "tags": [
+          "sync links"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "<b>Permission(s) required:</b> <em>Sync peers (or System admin)</em><br><br>",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/sync_links/{link_id}/rejected": {
+      "post": {
+        "summary": "Receive a rejection notification from a peer",
+        "tags": [
+          "sync links"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "<b>Permission(s) required:</b> <em>Sync peers (or System admin)</em><br><br>",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/sync_links/{link_id}/removed": {
+      "post": {
+        "summary": "Receive a removal notification from a peer",
+        "tags": [
+          "sync links"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "<b>Permission(s) required:</b> <em>Sync peers (or System admin)</em><br><br>",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
     "/api/sources/{target_id}/copy_photometry": {
       "post": {
         "summary": "Copy photometry from one source to another",
@@ -24420,7 +25024,7 @@
       },
       "post": {
         "summary": "Crossmatch an object with MPC",
-        "description": "Retrieve an object's status from Minor Planet Center",
+        "description": "Search the Minor Planet Center for a known object at this position. With mpc_name, check that designation on the MPC instead and link the object to it at once: a designation the MPC does not know is refused, and when the MPC cannot be reached it is saved unchecked with a warning.\n",
         "tags": [
           "objs"
         ],
@@ -24469,7 +25073,7 @@
     "/api/sources/{obj_id}/tns": {
       "get": {
         "summary": "Get TNS info for an object",
-        "description": "Queue a search of TNS around an object. The search runs in the background and its status is returned with the source.\n",
+        "description": "Queue a search of TNS around an object. With tns_name, check that name on TNS instead and link the object to it at once: a name TNS does not know is refused, and when TNS cannot be reached the name is saved unchecked with a warning.\n",
         "tags": [
           "tns",
           "objs"
@@ -24511,6 +25115,16 @@
             "schema": {
               "default": 2.0,
               "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tns_name",
+            "required": false,
+            "description": "TNS name to link the object to, such as SN 2024ykl. It is checked on TNS and saved at once, unchecked when TNS cannot be reached.",
+            "schema": {
+              "type": "string",
+              "nullable": true
             }
           }
         ]
@@ -59651,6 +60265,298 @@
         ],
         "additionalProperties": false
       },
+      "GroupSyncLink": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Group"
+              }
+            ],
+            "description": "The local group this link belongs to.",
+            "readOnly": true
+          },
+          "peer_instance": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PeerInstance"
+              }
+            ],
+            "readOnly": true
+          },
+          "bot_user": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/User"
+              }
+            ],
+            "readOnly": true
+          },
+          "group_id": {
+            "type": "integer",
+            "description": "The local group this link belongs to."
+          },
+          "peer_instance_id": {
+            "type": "integer",
+            "description": "The plugged peer this link talks to."
+          },
+          "direction": {
+            "type": "string",
+            "maxLength": 16,
+            "description": "'outgoing' on the sender side, 'incoming' on the partner side."
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 32,
+            "description": "Link lifecycle: pending_outgoing | pending_incoming | active | rejected | removed."
+          },
+          "data_types": {
+            "type": "array",
+            "description": "Which record types this link carries.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "message": {
+            "type": "string",
+            "description": "What the sender said when proposing the link.",
+            "nullable": true
+          },
+          "partner_group_id": {
+            "type": "integer",
+            "description": "The paired group's local ID on the peer instance (no FK, cross-DB)."
+          },
+          "partner_group_name": {
+            "type": "string",
+            "description": "Cached display name of the paired group; populated at link setup.",
+            "nullable": true
+          },
+          "remote_link_id": {
+            "type": "integer",
+            "description": "The paired GroupSyncLink row's ID on the peer, once known.",
+            "nullable": true
+          },
+          "_bot_token": {
+            "type": "string",
+            "description": "Bot token on the partner, used by the sync service to write there.",
+            "nullable": true
+          },
+          "bot_user_id": {
+            "type": "integer",
+            "description": "The sync bot account created on this instance for the sender to write under.",
+            "nullable": true
+          },
+          "rejection_reason": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "Why the link was rejected, if any.",
+            "nullable": true
+          },
+          "id": {
+            "type": "integer",
+            "description": "Unique object identifier."
+          }
+        },
+        "required": [
+          "data_types",
+          "direction",
+          "group_id",
+          "partner_group_id",
+          "peer_instance_id",
+          "state"
+        ],
+        "additionalProperties": false
+      },
+      "SingleGroupSyncLink": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/GroupSyncLink"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfGroupSyncLinks": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupSyncLink"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "GroupSyncLinkNoID": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Group"
+              }
+            ],
+            "description": "The local group this link belongs to.",
+            "readOnly": true
+          },
+          "peer_instance": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PeerInstance"
+              }
+            ],
+            "readOnly": true
+          },
+          "bot_user": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/User"
+              }
+            ],
+            "readOnly": true
+          },
+          "group_id": {
+            "type": "integer",
+            "description": "The local group this link belongs to."
+          },
+          "peer_instance_id": {
+            "type": "integer",
+            "description": "The plugged peer this link talks to."
+          },
+          "direction": {
+            "type": "string",
+            "maxLength": 16,
+            "description": "'outgoing' on the sender side, 'incoming' on the partner side."
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 32,
+            "description": "Link lifecycle: pending_outgoing | pending_incoming | active | rejected | removed."
+          },
+          "data_types": {
+            "type": "array",
+            "description": "Which record types this link carries.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "message": {
+            "type": "string",
+            "description": "What the sender said when proposing the link.",
+            "nullable": true
+          },
+          "partner_group_id": {
+            "type": "integer",
+            "description": "The paired group's local ID on the peer instance (no FK, cross-DB)."
+          },
+          "partner_group_name": {
+            "type": "string",
+            "description": "Cached display name of the paired group; populated at link setup.",
+            "nullable": true
+          },
+          "remote_link_id": {
+            "type": "integer",
+            "description": "The paired GroupSyncLink row's ID on the peer, once known.",
+            "nullable": true
+          },
+          "_bot_token": {
+            "type": "string",
+            "description": "Bot token on the partner, used by the sync service to write there.",
+            "nullable": true
+          },
+          "bot_user_id": {
+            "type": "integer",
+            "description": "The sync bot account created on this instance for the sender to write under.",
+            "nullable": true
+          },
+          "rejection_reason": {
+            "type": "string",
+            "maxLength": 512,
+            "description": "Why the link was rejected, if any.",
+            "nullable": true
+          }
+        },
+        "required": [
+          "data_types",
+          "direction",
+          "group_id",
+          "partner_group_id",
+          "peer_instance_id",
+          "state"
+        ],
+        "additionalProperties": false
+      },
+      "SingleGroupSyncLinkNoID": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/GroupSyncLinkNoID"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfGroupSyncLinkNoIDs": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupSyncLinkNoID"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
       "GroupTaxonomy": {
         "type": "object",
         "properties": {
@@ -75825,6 +76731,146 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PartialNoID"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "PeerInstance": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Free-form label for the peer, shown in the interface. Peers are identified by `url`, not by this name, and it is not checked against copy-marker prefixes."
+          },
+          "url": {
+            "type": "string",
+            "description": "Canonical base URL of the peer SkyPortal (as reported by its own ``get_app_base_url`` at plug time). Used to identify a peer when it calls back, so it must be unique."
+          },
+          "_peer_token": {
+            "type": "string",
+            "description": "Token issued on the peer with the 'Sync peers' ACL (stored encrypted)."
+          },
+          "id": {
+            "type": "integer",
+            "description": "Unique object identifier."
+          }
+        },
+        "required": [
+          "_peer_token",
+          "name",
+          "url"
+        ],
+        "additionalProperties": false
+      },
+      "SinglePeerInstance": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PeerInstance"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfPeerInstances": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PeerInstance"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "PeerInstanceNoID": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Free-form label for the peer, shown in the interface. Peers are identified by `url`, not by this name, and it is not checked against copy-marker prefixes."
+          },
+          "url": {
+            "type": "string",
+            "description": "Canonical base URL of the peer SkyPortal (as reported by its own ``get_app_base_url`` at plug time). Used to identify a peer when it calls back, so it must be unique."
+          },
+          "_peer_token": {
+            "type": "string",
+            "description": "Token issued on the peer with the 'Sync peers' ACL (stored encrypted)."
+          }
+        },
+        "required": [
+          "_peer_token",
+          "name",
+          "url"
+        ],
+        "additionalProperties": false
+      },
+      "SinglePeerInstanceNoID": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PeerInstanceNoID"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfPeerInstanceNoIDs": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PeerInstanceNoID"
             }
           }
         },
@@ -105474,6 +106520,13 @@
             "description": "Search radius for MPC [in arcmin]. Defaults to 1 arcminute.",
             "title": "Search Radius",
             "type": "number"
+          },
+          "mpc_name": {
+            "default": null,
+            "description": "MPC designation to link the object to, such as 2010 RR154, instead of searching. It is checked on the MPC and saved at once, unchecked when the MPC cannot be reached.",
+            "title": "Mpc Name",
+            "type": "string",
+            "nullable": true
           }
         },
         "title": "ObjMPCPostBody",
