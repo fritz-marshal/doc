@@ -10546,7 +10546,7 @@
     "/api/moving_object/track/{track_id}/known": {
       "post": {
         "summary": "Check a track against the known small bodies",
-        "description": "Start a JPL check of whether a track is an already-known small body\nand return at once, since JPL takes minutes to answer. The verdict is\npushed to the requester's browser as skyportal/TRACK_KNOWN_OBJECT.\n",
+        "description": "Start a JPL check of whether a track is an already-known small body\nand return at once, since JPL takes minutes to answer. The verdict is\npushed to the requester's browser as skyportal/TRACK_KNOWN_OBJECT,\nand kept for the track lookup when the check ran.\n",
         "tags": [
           "moving objects"
         ],
@@ -10595,7 +10595,7 @@
     "/api/moving_object/track/{track_id}": {
       "get": {
         "summary": "Get a linked track and its detections",
-        "description": "Fetch one track from the broker by its id, with the detections that\nmake it up. The track stores candids only, so the positions are\nfetched alongside them: a vetting view needs jd/ra/dec/mag/band.\n\nDetections the requester's streams do not cover are omitted and\ncounted, so a partially visible track cannot pass for a short one.\n",
+        "description": "Fetch one track from the broker by its id, with the detections that\nmake it up. The track stores candids only, so the positions are\nfetched alongside them: a vetting view needs jd/ra/dec/mag/band.\n\nDetections the requester's streams do not cover are omitted and\ncounted, so a partially visible track cannot pass for a short one.\nThe last JPL verdict on these same detections comes as known_object.\n",
         "tags": [
           "moving objects"
         ],
@@ -11195,6 +11195,118 @@
             }
           }
         }
+      }
+    },
+    "/api/campaign_plans/{group_id}": {
+      "get": {
+        "summary": "List versions of a group's coordinated observing plan",
+        "tags": [
+          "gcn events"
+        ],
+        "responses": {
+          "200": {
+            "description": "Plan versions, most recent first"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Publish a new version of a group's coordinated observing plan",
+        "tags": [
+          "gcn events"
+        ],
+        "responses": {
+          "200": {
+            "description": "Saved plan version"
+          }
+        },
+        "description": "<b>Permission(s) required:</b> <em>Manage observation plans (or System admin)</em><br><br>",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignPlanInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/campaigns/event/{event_id}": {
+      "get": {
+        "summary": "List coordinated campaigns for an event",
+        "tags": [
+          "gcn events"
+        ],
+        "responses": {
+          "200": {
+            "description": "Visible campaigns and their facility steps"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/campaigns/{campaign_id}/decision": {
+      "post": {
+        "summary": "Approve or stop a coordinated campaign, or confirm a facility execution",
+        "tags": [
+          "gcn events"
+        ],
+        "responses": {
+          "200": {
+            "description": "Campaign decision recorded"
+          }
+        },
+        "description": "<b>Permission(s) required:</b> <em>Manage observation plans (or System admin)</em><br><br>",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignDecision"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
       }
     },
     "/api/gcn_association_rules/{rule_id}": {
@@ -17859,7 +17971,7 @@
     "/api/observation": {
       "get": {
         "summary": "Get all observations",
-        "description": "Retrieve all observations",
+        "description": "Retrieve observations. With includeAirmassEstimates enabled, executed rows without measured airmass can include estimated_airmass from the field center, exposure time, and fixed ground site. Airmass sorting uses the stored values.\n",
         "tags": [
           "observations"
         ],
@@ -18033,6 +18145,16 @@
           },
           {
             "in": "query",
+            "name": "includeAirmassEstimates",
+            "required": false,
+            "description": "Estimate missing airmass on executed observations from field centers.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
             "name": "observationStatus",
             "required": false,
             "description": "Whether to include queued or executed observations. Defaults to executed.",
@@ -18162,6 +18284,51 @@
             }
           }
         ]
+      }
+    },
+    "/api/observation/airmass": {
+      "post": {
+        "summary": "Estimate geometric airmass at observation times",
+        "description": "Calculate airmass for supplied pointings without creating or updating observation records. Airmass is null at or below the horizon.\n",
+        "tags": [
+          "observations"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Success"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/ObservationAirmassResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid samples or a telescope without a fixed ground site."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ObservationAirmassPostBody"
+              }
+            }
+          }
+        }
       }
     },
     "/api/observation/ascii": {
@@ -26275,6 +26442,110 @@
         ]
       }
     },
+    "/api/sources/{obj_id}/triggers/{allocation_id}": {
+      "get": {
+        "summary": "Get an object's trigger decision for an allocation",
+        "tags": [
+          "sources"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obj_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "allocation_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "Record an allocation trigger decision for a source",
+        "tags": [
+          "sources"
+        ],
+        "description": "<b>Permission(s) required:</b> <em>Manage allocations (or System admin)</em><br><br>",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceAllocationTriggerPutBody"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obj_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "allocation_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Clear an allocation trigger decision for a source",
+        "tags": [
+          "sources"
+        ],
+        "description": "<b>Permission(s) required:</b> <em>Manage allocations (or System admin)</em><br><br>",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obj_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "allocation_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/sources/{obj_id}/triggers": {
+      "get": {
+        "summary": "List an object's allocation trigger decisions",
+        "tags": [
+          "sources"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obj_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/api/sources/{obj_id}": {
       "head": {
         "summary": "Check if a Source exists",
@@ -33171,7 +33442,7 @@
     "/api/thumbnail": {
       "post": {
         "summary": "Upload thumbnails",
-        "description": "<b>Permission(s) required:</b> <em>Upload data (or System admin)</em><br><br>Upload thumbnails",
+        "description": "<b>Permission(s) required:</b> <em>Upload data (or System admin)</em><br><br>Upload a PNG thumbnail of an object. An object keeps one thumbnail per\n(ttype, survey, label): posting the same combination again replaces\nthe image. Use ttype 'cutout' with a label (e.g. 'Roman F213') for\nimages from instruments that are not alert surveys; an object can\ncarry any number of them, and each tile is titled with its label.\n",
         "tags": [
           "thumbnails"
         ],
@@ -39566,6 +39837,646 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BrokerNoID"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "Campaign": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CampaignPlan"
+              }
+            ],
+            "readOnly": true
+          },
+          "group": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Group"
+              }
+            ],
+            "readOnly": true
+          },
+          "event": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GcnEvent"
+              }
+            ],
+            "readOnly": true
+          },
+          "steps": {
+            "type": "array",
+            "readOnly": true,
+            "items": {
+              "$ref": "#/components/schemas/CampaignStep"
+            }
+          },
+          "plan_id": {
+            "type": "integer"
+          },
+          "group_id": {
+            "type": "integer"
+          },
+          "event_id": {
+            "type": "integer"
+          },
+          "localization_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "trigger_type": {
+            "type": "string"
+          },
+          "activation": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "state": {
+            "type": "string"
+          },
+          "approved_by_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "approved_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "stopped_by_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "stopped_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "stop_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "id": {
+            "type": "integer",
+            "description": "Unique object identifier."
+          }
+        },
+        "required": [
+          "activation",
+          "event_id",
+          "group_id",
+          "plan_id",
+          "trigger_type"
+        ],
+        "additionalProperties": false
+      },
+      "SingleCampaign": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Campaign"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfCampaigns": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Campaign"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "CampaignNoID": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CampaignPlan"
+              }
+            ],
+            "readOnly": true
+          },
+          "group": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Group"
+              }
+            ],
+            "readOnly": true
+          },
+          "event": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GcnEvent"
+              }
+            ],
+            "readOnly": true
+          },
+          "steps": {
+            "type": "array",
+            "readOnly": true,
+            "items": {
+              "$ref": "#/components/schemas/CampaignStep"
+            }
+          },
+          "plan_id": {
+            "type": "integer"
+          },
+          "group_id": {
+            "type": "integer"
+          },
+          "event_id": {
+            "type": "integer"
+          },
+          "localization_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "trigger_type": {
+            "type": "string"
+          },
+          "activation": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "state": {
+            "type": "string"
+          },
+          "approved_by_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "approved_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "stopped_by_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "stopped_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "stop_reason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "activation",
+          "event_id",
+          "group_id",
+          "plan_id",
+          "trigger_type"
+        ],
+        "additionalProperties": false
+      },
+      "SingleCampaignNoID": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CampaignNoID"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfCampaignNoIDs": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignNoID"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "CampaignPlan": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Group"
+              }
+            ],
+            "readOnly": true
+          },
+          "group_id": {
+            "type": "integer"
+          },
+          "trigger_type": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "definition": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "id": {
+            "type": "integer",
+            "description": "Unique object identifier."
+          }
+        },
+        "required": [
+          "definition",
+          "enabled",
+          "group_id",
+          "trigger_type",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "SingleCampaignPlan": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CampaignPlan"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfCampaignPlans": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignPlan"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "CampaignPlanNoID": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Group"
+              }
+            ],
+            "readOnly": true
+          },
+          "group_id": {
+            "type": "integer"
+          },
+          "trigger_type": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "definition": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "definition",
+          "enabled",
+          "group_id",
+          "trigger_type",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "SingleCampaignPlanNoID": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CampaignPlanNoID"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfCampaignPlanNoIDs": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignPlanNoID"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "CampaignStep": {
+        "type": "object",
+        "properties": {
+          "campaign": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Campaign"
+              }
+            ],
+            "readOnly": true
+          },
+          "request": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ObservationPlanRequest"
+              }
+            ],
+            "readOnly": true
+          },
+          "campaign_id": {
+            "type": "integer"
+          },
+          "key": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          },
+          "request_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "evidence": {
+            "nullable": true,
+            "type": "object",
+            "additionalProperties": true
+          },
+          "context": {
+            "nullable": true,
+            "type": "object",
+            "additionalProperties": true
+          },
+          "id": {
+            "type": "integer",
+            "description": "Unique object identifier."
+          }
+        },
+        "required": [
+          "campaign_id",
+          "key"
+        ],
+        "additionalProperties": false
+      },
+      "SingleCampaignStep": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CampaignStep"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfCampaignSteps": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignStep"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "CampaignStepNoID": {
+        "type": "object",
+        "properties": {
+          "campaign": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Campaign"
+              }
+            ],
+            "readOnly": true
+          },
+          "request": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ObservationPlanRequest"
+              }
+            ],
+            "readOnly": true
+          },
+          "campaign_id": {
+            "type": "integer"
+          },
+          "key": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          },
+          "request_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "evidence": {
+            "nullable": true,
+            "type": "object",
+            "additionalProperties": true
+          },
+          "context": {
+            "nullable": true,
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "campaign_id",
+          "key"
+        ],
+        "additionalProperties": false
+      },
+      "SingleCampaignStepNoID": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CampaignStepNoID"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfCampaignStepNoIDs": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignStepNoID"
             }
           }
         },
@@ -47066,9 +47977,21 @@
           "processed_fraction": {
             "type": "number"
           },
+          "processed_quadrants": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "nullable": true
+          },
           "id": {
             "type": "integer",
             "description": "Unique object identifier."
+          },
+          "estimated_airmass": {
+            "type": "number",
+            "readOnly": true,
+            "description": "Geometric estimate for rows without measured airmass."
           }
         },
         "required": [
@@ -47194,6 +48117,13 @@
           },
           "processed_fraction": {
             "type": "number"
+          },
+          "processed_quadrants": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "nullable": true
           }
         },
         "required": [
@@ -86308,6 +87238,478 @@
         ],
         "additionalProperties": false
       },
+      "SiteAnnouncement": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "author_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "message": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer",
+            "description": "Unique object identifier."
+          }
+        },
+        "required": [
+          "message",
+          "request_id",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "SingleSiteAnnouncement": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SiteAnnouncement"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfSiteAnnouncements": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteAnnouncement"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "SiteAnnouncementEmail": {
+        "type": "object",
+        "properties": {
+          "announcement_id": {
+            "type": "integer"
+          },
+          "recipient": {
+            "type": "string"
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "next_attempt_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sent_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "failed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "id": {
+            "type": "integer",
+            "description": "Unique object identifier."
+          }
+        },
+        "required": [
+          "announcement_id",
+          "recipient"
+        ],
+        "additionalProperties": false
+      },
+      "SingleSiteAnnouncementEmail": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SiteAnnouncementEmail"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfSiteAnnouncementEmails": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteAnnouncementEmail"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "SiteAnnouncementEmailNoID": {
+        "type": "object",
+        "properties": {
+          "announcement_id": {
+            "type": "integer"
+          },
+          "recipient": {
+            "type": "string"
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "next_attempt_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sent_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "failed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "announcement_id",
+          "recipient"
+        ],
+        "additionalProperties": false
+      },
+      "SingleSiteAnnouncementEmailNoID": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SiteAnnouncementEmailNoID"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfSiteAnnouncementEmailNoIDs": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteAnnouncementEmailNoID"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "SiteAnnouncementNoID": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "author_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message",
+          "request_id",
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "SingleSiteAnnouncementNoID": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SiteAnnouncementNoID"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfSiteAnnouncementNoIDs": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteAnnouncementNoID"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "SourceAllocationTrigger": {
+        "type": "object",
+        "properties": {
+          "obj": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Obj"
+              }
+            ],
+            "readOnly": true
+          },
+          "allocation": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Allocation"
+              }
+            ],
+            "readOnly": true
+          },
+          "obj_id": {
+            "type": "string"
+          },
+          "allocation_id": {
+            "type": "integer"
+          },
+          "triggered": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "integer",
+            "description": "Unique object identifier."
+          }
+        },
+        "required": [
+          "allocation_id",
+          "obj_id",
+          "triggered"
+        ],
+        "additionalProperties": false
+      },
+      "SingleSourceAllocationTrigger": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SourceAllocationTrigger"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfSourceAllocationTriggers": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceAllocationTrigger"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "SourceAllocationTriggerNoID": {
+        "type": "object",
+        "properties": {
+          "obj": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Obj"
+              }
+            ],
+            "readOnly": true
+          },
+          "allocation": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Allocation"
+              }
+            ],
+            "readOnly": true
+          },
+          "obj_id": {
+            "type": "string"
+          },
+          "allocation_id": {
+            "type": "integer"
+          },
+          "triggered": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "allocation_id",
+          "obj_id",
+          "triggered"
+        ],
+        "additionalProperties": false
+      },
+      "SingleSourceAllocationTriggerNoID": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SourceAllocationTriggerNoID"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfSourceAllocationTriggerNoIDs": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceAllocationTriggerNoID"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
       "SourceInterest": {
         "type": "object",
         "properties": {
@@ -91147,6 +92549,13 @@
             "description": "URL of a background image for this team.",
             "nullable": true
           },
+          "features": {
+            "type": "array",
+            "description": "Optional views shown while this team is active.",
+            "items": {
+              "type": "string"
+            }
+          },
           "id": {
             "type": "integer",
             "description": "Unique object identifier."
@@ -91245,6 +92654,13 @@
             "type": "string",
             "description": "URL of a background image for this team.",
             "nullable": true
+          },
+          "features": {
+            "type": "array",
+            "description": "Optional views shown while this team is active.",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -91713,6 +93129,7 @@
               "new_gz",
               "ref_gz",
               "sub_gz",
+              "cutout",
               null
             ],
             "maxLength": 7,
@@ -91740,6 +93157,11 @@
             "description": "Survey the cutout came from (e.g. ZTF, LSST), for per-survey labeling; NULL for all-sky archival thumbnails (sdss, ps1, ...) and legacy rows.",
             "nullable": true
           },
+          "label": {
+            "type": "string",
+            "description": "Display title of the thumbnail (e.g. 'Roman F213'), shown in place of its type. Required for 'cutout' thumbnails, which it tells apart.",
+            "nullable": true
+          },
           "obj_id": {
             "type": "string",
             "description": "ID of the thumbnail's obj."
@@ -91748,6 +93170,11 @@
             "type": "string",
             "format": "date-time",
             "description": "UTC time of the alert observation the cutout comes from; NULL for archival thumbnails and when unknown.",
+            "nullable": true
+          },
+          "field_of_view": {
+            "type": "number",
+            "description": "Side of the image on the sky, in arcseconds; NULL when unknown, where the survey's usual cutout size applies.",
             "nullable": true
           },
           "is_grayscale": {
@@ -91838,6 +93265,7 @@
               "new_gz",
               "ref_gz",
               "sub_gz",
+              "cutout",
               null
             ],
             "maxLength": 7,
@@ -91865,6 +93293,11 @@
             "description": "Survey the cutout came from (e.g. ZTF, LSST), for per-survey labeling; NULL for all-sky archival thumbnails (sdss, ps1, ...) and legacy rows.",
             "nullable": true
           },
+          "label": {
+            "type": "string",
+            "description": "Display title of the thumbnail (e.g. 'Roman F213'), shown in place of its type. Required for 'cutout' thumbnails, which it tells apart.",
+            "nullable": true
+          },
           "obj_id": {
             "type": "string",
             "description": "ID of the thumbnail's obj."
@@ -91873,6 +93306,11 @@
             "type": "string",
             "format": "date-time",
             "description": "UTC time of the alert observation the cutout comes from; NULL for archival thumbnails and when unknown.",
+            "nullable": true
+          },
+          "field_of_view": {
+            "type": "number",
+            "description": "Side of the image on the sky, in arcseconds; NULL when unknown, where the survey's usual cutout size applies.",
             "nullable": true
           },
           "is_grayscale": {
@@ -92821,6 +94259,162 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TopicSubscriptionNoID"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "TrackKnownObjectCheck": {
+        "type": "object",
+        "properties": {
+          "broker_id": {
+            "type": "integer"
+          },
+          "survey": {
+            "type": "string"
+          },
+          "track_id": {
+            "type": "string"
+          },
+          "candids": {
+            "description": "Detections the verdict was computed from.",
+            "type": "object",
+            "additionalProperties": true
+          },
+          "verdict": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "id": {
+            "type": "integer",
+            "description": "Unique object identifier."
+          }
+        },
+        "required": [
+          "broker_id",
+          "candids",
+          "survey",
+          "track_id",
+          "verdict"
+        ],
+        "additionalProperties": false
+      },
+      "SingleTrackKnownObjectCheck": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/TrackKnownObjectCheck"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfTrackKnownObjectChecks": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackKnownObjectCheck"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "TrackKnownObjectCheckNoID": {
+        "type": "object",
+        "properties": {
+          "broker_id": {
+            "type": "integer"
+          },
+          "survey": {
+            "type": "string"
+          },
+          "track_id": {
+            "type": "string"
+          },
+          "candids": {
+            "description": "Detections the verdict was computed from.",
+            "type": "object",
+            "additionalProperties": true
+          },
+          "verdict": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "broker_id",
+          "candids",
+          "survey",
+          "track_id",
+          "verdict"
+        ],
+        "additionalProperties": false
+      },
+      "SingleTrackKnownObjectCheckNoID": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/TrackKnownObjectCheckNoID"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfTrackKnownObjectCheckNoIDs": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackKnownObjectCheckNoID"
             }
           }
         },
@@ -99680,6 +101274,205 @@
         "title": "GcnEventAssociationPatch",
         "type": "object"
       },
+      "CampaignStepInput": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,23}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "phase": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Phase",
+            "type": "string"
+          },
+          "allocation_id": {
+            "exclusiveMinimum": 0,
+            "title": "Allocation Id",
+            "type": "integer"
+          },
+          "start_minute": {
+            "title": "Start Minute",
+            "type": "integer"
+          },
+          "end_minute": {
+            "title": "End Minute",
+            "type": "integer"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "title": "Payload",
+            "type": "object"
+          },
+          "auto_send": {
+            "default": false,
+            "title": "Auto Send",
+            "type": "boolean"
+          },
+          "counterpart": {
+            "default": null,
+            "title": "Counterpart",
+            "enum": [
+              "candidate",
+              "confirmed"
+            ],
+            "type": "string",
+            "nullable": true
+          },
+          "check_observability": {
+            "default": false,
+            "title": "Check Observability",
+            "type": "boolean"
+          },
+          "start_after": {
+            "default": null,
+            "title": "Start After",
+            "type": "string",
+            "nullable": true
+          },
+          "cancel_if_observed": {
+            "default": null,
+            "title": "Cancel If Observed",
+            "type": "string",
+            "nullable": true
+          },
+          "fallback_for": {
+            "default": null,
+            "title": "Fallback For",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "key",
+          "phase",
+          "allocation_id",
+          "start_minute",
+          "end_minute",
+          "payload"
+        ],
+        "title": "CampaignStepInput",
+        "type": "object"
+      },
+      "GwTriggerCriteria": {
+        "additionalProperties": false,
+        "properties": {
+          "max_area_deg2": {
+            "default": 300,
+            "exclusiveMinimum": 0,
+            "title": "Max Area Deg2",
+            "type": "number"
+          },
+          "max_distance_mpc": {
+            "default": 300,
+            "title": "Max Distance Mpc",
+            "exclusiveMinimum": 0,
+            "type": "number",
+            "nullable": true
+          },
+          "min_has_ns": {
+            "default": 0.5,
+            "exclusiveMinimum": 0,
+            "maximum": 1,
+            "title": "Min Has Ns",
+            "type": "number"
+          },
+          "require_grb": {
+            "default": false,
+            "title": "Require Grb",
+            "type": "boolean"
+          },
+          "require_broker_match": {
+            "default": false,
+            "title": "Require Broker Match",
+            "type": "boolean"
+          }
+        },
+        "title": "GwTriggerCriteria",
+        "type": "object"
+      },
+      "CampaignPlanInput": {
+        "additionalProperties": false,
+        "properties": {
+          "group_id": {
+            "exclusiveMinimum": 0,
+            "title": "Group Id",
+            "type": "integer"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "trigger_type": {
+            "const": "gw",
+            "default": "gw",
+            "title": "Trigger Type",
+            "type": "string"
+          },
+          "criteria": {
+            "$ref": "#/components/schemas/GwTriggerCriteria"
+          },
+          "broker_filter_ids": {
+            "items": {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            "maxItems": 30,
+            "title": "Broker Filter Ids",
+            "type": "array"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/CampaignStepInput"
+            },
+            "maxItems": 30,
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "group_id"
+        ],
+        "title": "CampaignPlanInput",
+        "type": "object"
+      },
+      "CampaignDecision": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "approve",
+              "stop",
+              "confirm_execution"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "step": {
+            "default": null,
+            "title": "Step",
+            "type": "string",
+            "nullable": true
+          },
+          "observation_ids": {
+            "items": {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            "maxItems": 100,
+            "title": "Observation Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "CampaignDecision",
+        "type": "object"
+      },
       "GcnAssociationRuleBody": {
         "additionalProperties": false,
         "description": "One group's cut for a pair of messengers.",
@@ -102320,6 +104113,143 @@
           }
         },
         "title": "ObservationPostBody",
+        "type": "object"
+      },
+      "ObservationAirmassSample": {
+        "additionalProperties": false,
+        "properties": {
+          "ra": {
+            "description": "ICRS right ascension in degrees.",
+            "maximum": 360,
+            "minimum": 0,
+            "title": "Ra",
+            "type": "number"
+          },
+          "dec": {
+            "description": "ICRS declination in degrees.",
+            "maximum": 90,
+            "minimum": -90,
+            "title": "Dec",
+            "type": "number"
+          },
+          "utc": {
+            "default": null,
+            "description": "ISO UTC observation timestamp.",
+            "title": "Utc",
+            "type": "string",
+            "nullable": true
+          },
+          "jd": {
+            "default": null,
+            "description": "UTC Julian Date.",
+            "title": "Jd",
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "ra",
+          "dec"
+        ],
+        "title": "ObservationAirmassSample",
+        "type": "object"
+      },
+      "ObservationAirmassPostBody": {
+        "additionalProperties": false,
+        "properties": {
+          "telescope_id": {
+            "default": null,
+            "title": "Telescope Id",
+            "minimum": 1,
+            "type": "integer",
+            "nullable": true
+          },
+          "instrument_id": {
+            "default": null,
+            "title": "Instrument Id",
+            "minimum": 1,
+            "type": "integer",
+            "nullable": true
+          },
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/ObservationAirmassSample"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Samples",
+            "type": "array"
+          }
+        },
+        "required": [
+          "samples"
+        ],
+        "title": "ObservationAirmassPostBody",
+        "type": "object"
+      },
+      "ObservationAirmassEstimate": {
+        "properties": {
+          "ra": {
+            "title": "Ra",
+            "type": "number"
+          },
+          "dec": {
+            "title": "Dec",
+            "type": "number"
+          },
+          "utc": {
+            "title": "Utc",
+            "type": "string"
+          },
+          "altitude_deg": {
+            "title": "Altitude Deg",
+            "type": "number"
+          },
+          "airmass": {
+            "title": "Airmass",
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "ra",
+          "dec",
+          "utc",
+          "altitude_deg",
+          "airmass"
+        ],
+        "title": "ObservationAirmassEstimate",
+        "type": "object"
+      },
+      "ObservationAirmassResponse": {
+        "properties": {
+          "telescope_id": {
+            "title": "Telescope Id",
+            "type": "integer"
+          },
+          "telescope": {
+            "title": "Telescope",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/ObservationAirmassEstimate"
+            },
+            "title": "Samples",
+            "type": "array"
+          }
+        },
+        "required": [
+          "telescope_id",
+          "telescope",
+          "method",
+          "samples"
+        ],
+        "title": "ObservationAirmassResponse",
         "type": "object"
       },
       "ObservationASCIIFilePostBody": {
@@ -106859,6 +108789,19 @@
         "title": "AnnotationPutBody",
         "type": "object"
       },
+      "SourceAllocationTriggerPutBody": {
+        "properties": {
+          "triggered": {
+            "title": "Triggered",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "triggered"
+        ],
+        "title": "SourceAllocationTriggerPutBody",
+        "type": "object"
+      },
       "SourcePostBody": {
         "additionalProperties": false,
         "description": "Request body for saving a new (or existing) source.",
@@ -110156,6 +112099,21 @@
             "type": "string",
             "nullable": true
           },
+          "features": {
+            "default": null,
+            "description": "Optional views shown while the team is active.",
+            "title": "Features",
+            "items": {
+              "enum": [
+                "annotation_explorer",
+                "observation_log",
+                "2mass"
+              ],
+              "type": "string"
+            },
+            "type": "array",
+            "nullable": true
+          },
           "group_ids": {
             "description": "IDs of the groups making up the team. The current user must be an admin of each group added to the team.",
             "items": {
@@ -110237,6 +112195,21 @@
             "description": "Background image URL or data URI.",
             "title": "Background Url",
             "type": "string",
+            "nullable": true
+          },
+          "features": {
+            "default": null,
+            "description": "Optional views shown while the team is active.",
+            "title": "Features",
+            "items": {
+              "enum": [
+                "annotation_explorer",
+                "observation_log",
+                "2mass"
+              ],
+              "type": "string"
+            },
+            "type": "array",
             "nullable": true
           },
           "group_ids": {
@@ -110480,7 +112453,7 @@
             "type": "string"
           },
           "ttype": {
-            "description": "Thumbnail type. Must be one of 'new', 'ref', 'sub', 'sdss', 'dr8', 'new_gz', 'ref_gz', 'sub_gz'",
+            "description": "Thumbnail type: 'new', 'ref' or 'sub' for an alert's science, reference and difference cutouts; 'cutout' for any other image of the object (e.g. from Roman or ALMA), of which an object can carry several; or an archival type ('sdss', 'dr8', 'ls', 'ps1', ...).",
             "title": "Ttype",
             "type": "string"
           },
@@ -110489,6 +112462,21 @@
             "description": "Survey the cutout came from (e.g. ZTF, LSST). NULL for all-sky archival thumbnails.",
             "title": "Survey",
             "type": "string",
+            "nullable": true
+          },
+          "label": {
+            "default": null,
+            "description": "Title shown on the thumbnail in place of its type, e.g. 'Roman F213' or 'ALMA 225 GHz continuum'; at most 64 characters. Required for 'cutout' thumbnails. Posting again with the same obj_id, ttype, survey and label replaces that image.",
+            "title": "Label",
+            "type": "string",
+            "nullable": true
+          },
+          "field_of_view": {
+            "default": null,
+            "description": "Side of the image on the sky, in arcseconds, when it differs from the survey's usual cutout size.",
+            "title": "Field Of View",
+            "exclusiveMinimum": 0,
+            "type": "number",
             "nullable": true
           }
         },
