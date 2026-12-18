@@ -6296,7 +6296,7 @@
             "in": "query",
             "name": "purpose",
             "required": false,
-            "description": "Only keep observing run assignments with this purpose",
+            "description": "Only keep follow-up requests and observing run assignments with this purpose",
             "schema": {
               "enum": [
                 "classification",
@@ -6737,7 +6737,7 @@
       },
       "post": {
         "summary": "Post a classification",
-        "description": "<b>Permission(s) required:</b> <em>Classify (or System admin)</em><br><br>Post a classification",
+        "description": "<b>Permission(s) required:</b> <em>Classify (or System admin)</em><br><br>Post a classification. Unless it is a machine learning one, the open\nfollow-up requests and observing run assignments of the source tagged\nfor classification are withdrawn.\n",
         "tags": [
           "classifications"
         ],
@@ -8414,6 +8414,20 @@
             "required": false,
             "description": "Status category to filter by (complete, submitted, pending, failed, deleted or other), or any other string to match the status against.",
             "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "purpose",
+            "required": false,
+            "description": "Purpose of the follow-up request to filter on (classification or follow-up).",
+            "schema": {
+              "enum": [
+                "classification",
+                "follow-up"
+              ],
               "type": "string",
               "nullable": true
             }
@@ -10460,7 +10474,7 @@
     "/api/moving_object/track/{track_id}/mpc": {
       "get": {
         "summary": "Preview a track's MPC submission",
-        "description": "The MPC submissions already made for a track and, given a sharing\nservice, the ADES PSV it would be filed with now.\n",
+        "description": "The MPC submissions already made for a track and, given a sharing\nservice, the ADES PSV it would be filed with now. Without one, the\nonly MPC sharing service that files from the survey's observatory,\nif there is one.\n",
         "tags": [
           "moving objects"
         ],
@@ -10497,7 +10511,7 @@
       },
       "post": {
         "summary": "Submit a track to the MPC",
-        "description": "Queue a vetted track for the Minor Planet Center, filed under the\nrequester's name with the sharing service's MPC header. The PSV is\nfixed now, so the MPC receives what the reviewer previewed.\n",
+        "description": "Queue a vetted track for the Minor Planet Center, filed under the\nrequester's name with the sharing service's MPC header. The PSV is\nfixed now, so the MPC receives what the reviewer previewed. A ZTF\ntrack gets its ZTFxxxx name here, and keeps it if it is filed again.\n\nRefused when the track is a known object, or when JPL has not been\nasked about it in the last 24 hours, unless known_object_reviewed is\nset.\n",
         "tags": [
           "moving objects"
         ],
@@ -10595,7 +10609,7 @@
     "/api/moving_object/track/{track_id}": {
       "get": {
         "summary": "Get a linked track and its detections",
-        "description": "Fetch one track from the broker by its id, with the detections that\nmake it up. The track stores candids only, so the positions are\nfetched alongside them: a vetting view needs jd/ra/dec/mag/band.\n\nDetections the requester's streams do not cover are omitted and\ncounted, so a partially visible track cannot pass for a short one.\nThe last JPL verdict on these same detections comes as known_object.\n",
+        "description": "Fetch one track from the broker by its id, with the detections that\nmake it up. The track stores candids only, so the positions are\nfetched alongside them: a vetting view needs jd/ra/dec/mag/band.\n\nDetections the requester's streams do not cover are omitted and\ncounted, so a partially visible track cannot pass for a short one.\nThose of other surveys are only counted, in other_surveys.\nThe last JPL verdict on these same detections comes as known_object,\nunless it is more than 24 hours old.\n",
         "tags": [
           "moving objects"
         ],
@@ -17968,6 +17982,97 @@
         ]
       }
     },
+    "/api/newsfeed/activity": {
+      "get": {
+        "summary": "Get recent activity across all users",
+        "description": "Cursor-paginated stream of sources saved, comments, classifications, annotations, spectra and follow-up requests across all users that the requester is allowed to see, newest first or ranked for the current user, with cutouts and detections for the sources on the page.\n",
+        "tags": [
+          "news_feed"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Items per page, capped at 100."
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Opaque keyset cursor returned as next_cursor by the previous page."
+          },
+          {
+            "in": "query",
+            "name": "mode",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "latest",
+                "for_you"
+              ]
+            },
+            "description": "Feed ordering \u2014 latest (chronological) or for_you (ranked by relevance)."
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only list this kind of activity."
+          },
+          {
+            "in": "query",
+            "name": "teamID",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Scope to groups belonging to this team."
+          },
+          {
+            "in": "query",
+            "name": "groupIDs",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated group IDs to filter by."
+          },
+          {
+            "in": "query",
+            "name": "includeBots",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Include bot, ML, and automated activity (default false)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/observation": {
       "get": {
         "summary": "Get all observations",
@@ -20392,6 +20497,53 @@
             }
           }
         ]
+      }
+    },
+    "/api/photometry/{photometry_id}/groups/{group_id}": {
+      "delete": {
+        "summary": "Remove a group from a photometry point",
+        "description": "<b>Permission(s) required:</b> <em>Upload data (or System admin)</em><br><br>Revoke a single group's access to one photometry point. Mirrors the\nshare path's permission model: the owner, a system admin, or a user\nwith ``can_share_photometry`` in one of the point's current groups\nmay unshare. Refuses to remove the point's only group.\n",
+        "tags": [
+          "photometry"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "photometry_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/photometry/{photometry_id}": {
@@ -28442,8 +28594,8 @@
     },
     "/api/data_sharing/bulk": {
       "post": {
-        "summary": "Bulk-share spectra/photometry with a group",
-        "description": "<b>Permission(s) required:</b> <em>System admin (or System admin)</em><br><br>Grant (or revoke) a target group's access to every spectrum and/or\nphotometry point selected either by a source group (`from_group_id`)\nor by a set of objects (`obj_ids`), in one set-based operation.\nAdditive and idempotent: it only inserts or deletes group\nassociations and never touches the data itself. The supported way to\nre-expose narrowly-shared legacy/imported data collaboration-wide.\n",
+        "summary": "Bulk-share spectra/photometry/photometric series with group(s)",
+        "description": "<b>Permission(s) required:</b> <em>Upload data (or System admin)</em><br><br>Grant (or revoke) target group(s)' access to every spectrum,\nphotometry point, and/or photometric series selected either by a\nsource group (`from_group_id`) or by a set of objects (`obj_ids`),\nin one set-based operation. Additive and idempotent: it only inserts\nor deletes group associations and never touches the data itself.\nSystem admins may run any action or scope; admins of `from_group_id`\nmay share (`action: \"add\"`) to target groups they are members of.\n",
         "tags": [
           "groups"
         ],
@@ -28452,9 +28604,6 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "to_group_id"
-                ],
                 "properties": {
                   "from_group_id": {
                     "type": "integer",
@@ -28468,7 +28617,15 @@
                     "description": "Source objects; mutually exclusive with from_group_id."
                   },
                   "to_group_id": {
-                    "type": "integer"
+                    "type": "integer",
+                    "description": "Single target group; mutually exclusive with to_group_ids."
+                  },
+                  "to_group_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "description": "Target groups; mutually exclusive with to_group_id."
                   },
                   "data_types": {
                     "type": "array",
@@ -28476,7 +28633,8 @@
                       "type": "string",
                       "enum": [
                         "spectra",
-                        "photometry"
+                        "photometry",
+                        "photometric_series"
                       ]
                     }
                   },
@@ -28503,6 +28661,15 @@
             }
           },
           "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
             "content": {
               "application/json": {
                 "schema": {
@@ -33906,6 +34073,50 @@
                       "properties": {
                         "data": {
                           "$ref": "#/components/schemas/TNSClassificationsResponse"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sharing_service/tns_values": {
+      "get": {
+        "summary": "Get the TNS lists of groups, instruments, filters and object types",
+        "description": "The lists TNS accepts in reports, each mapping a TNS ID to its name.\nThey are cached on the server for app.tns.values_cache_hours.\n",
+        "tags": [
+          "external sharing service"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "refresh_cache",
+            "required": false,
+            "description": "Fetch the lists from TNS again instead of using the cached copy",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Success"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/TNSValuesResponse"
                         }
                       }
                     }
@@ -42008,6 +42219,11 @@
           "id": {
             "type": "integer",
             "description": "Unique object identifier."
+          },
+          "sync_marker": {
+            "type": "string",
+            "description": "Origin marker '<sender_url>|<author>|<kind>|<local_id>'. NULL on locally-authored records.",
+            "nullable": true
           }
         },
         "required": [
@@ -42348,6 +42564,11 @@
           "obj_id": {
             "type": "string",
             "description": "ID of the Classification's Obj."
+          },
+          "sync_marker": {
+            "type": "string",
+            "description": "Origin marker '<sender_url>|<author>|<kind>|<local_id>'. NULL on locally-authored records.",
+            "nullable": true
           }
         },
         "required": [
@@ -42803,6 +43024,11 @@
           "author_id": {
             "type": "integer",
             "description": "ID of the Comment author's User instance."
+          },
+          "sync_marker": {
+            "type": "string",
+            "description": "Origin marker '<sender_url>|<author>|<kind>|<local_id>'. NULL on locally-authored records.",
+            "nullable": true
           }
         },
         "required": [
@@ -42950,6 +43176,11 @@
           "author_id": {
             "type": "integer",
             "description": "ID of the Comment author's User instance."
+          },
+          "sync_marker": {
+            "type": "string",
+            "description": "Origin marker '<sender_url>|<author>|<kind>|<local_id>'. NULL on locally-authored records.",
+            "nullable": true
           }
         },
         "required": [
@@ -44894,6 +45125,11 @@
             "description": "Operator override: if false, an existing matching request is never updated (priority-bumped) by this default request even if the instrument API supports updates. Defaults to true when null.",
             "nullable": true
           },
+          "purpose": {
+            "type": "string",
+            "description": "Purpose of the default follow-up request [classification, follow-up].",
+            "nullable": true
+          },
           "id": {
             "type": "integer",
             "description": "Unique object identifier."
@@ -45029,6 +45265,11 @@
           "implements_update": {
             "type": "boolean",
             "description": "Operator override: if false, an existing matching request is never updated (priority-bumped) by this default request even if the instrument API supports updates. Defaults to true when null.",
+            "nullable": true
+          },
+          "purpose": {
+            "type": "string",
+            "description": "Purpose of the default follow-up request [classification, follow-up].",
             "nullable": true
           }
         },
@@ -49145,6 +49386,11 @@
           "id": {
             "type": "integer",
             "description": "Unique object identifier."
+          },
+          "sync_marker": {
+            "type": "string",
+            "description": "Origin marker '<sender_url>|<author>|<kind>|<local_id>'. NULL on locally-authored records.",
+            "nullable": true
           }
         },
         "required": [
@@ -49359,6 +49605,11 @@
           "autosave": {
             "type": "boolean",
             "description": "If set, objects passing this filter during broker ingestion are auto-saved as Sources to the Filter's Group (in addition to being registered as Candidates)."
+          },
+          "sync_marker": {
+            "type": "string",
+            "description": "Origin marker '<sender_url>|<author>|<kind>|<local_id>'. NULL on locally-authored records.",
+            "nullable": true
           }
         },
         "required": [
@@ -49529,6 +49780,11 @@
           "comment": {
             "type": "string",
             "description": "Comment on the follow-up request.",
+            "nullable": true
+          },
+          "purpose": {
+            "type": "string",
+            "description": "Purpose of the follow-up request [classification, follow-up].",
             "nullable": true
           },
           "id": {
@@ -49858,6 +50114,11 @@
             "type": "string",
             "description": "Comment on the follow-up request.",
             "nullable": true
+          },
+          "purpose": {
+            "type": "string",
+            "description": "Purpose of the follow-up request [classification, follow-up].",
+            "nullable": true
           }
         },
         "required": [
@@ -49928,6 +50189,16 @@
             "type": "string",
             "default": "pending submission",
             "description": "The status of the request."
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "classification",
+              "follow-up",
+              null
+            ],
+            "description": "Purpose of the follow-up request.",
+            "nullable": true
           },
           "allocation_id": {
             "type": "integer",
@@ -58018,6 +58289,11 @@
             "format": "date-time",
             "description": "ISO UTC time when the Obj was unsaved from Group.",
             "nullable": true
+          },
+          "sync_marker": {
+            "type": "string",
+            "description": "Origin marker '<sender_url>|<author>|source|<local_id>'. NULL on local saves.",
+            "nullable": true
           }
         },
         "required": [
@@ -58301,6 +58577,11 @@
             "type": "string",
             "format": "date-time",
             "description": "ISO UTC time when the Obj was unsaved from Group.",
+            "nullable": true
+          },
+          "sync_marker": {
+            "type": "string",
+            "description": "Origin marker '<sender_url>|<author>|source|<local_id>'. NULL on local saves.",
             "nullable": true
           }
         },
@@ -62330,6 +62611,7 @@
               "VLAAPI",
               "MANUALAPI",
               "SALTAPI",
+              "SPHEREXAPI",
               null
             ],
             "maxLength": 17,
@@ -62381,6 +62663,7 @@
               "VLAAPI",
               "MANUALAPI",
               "SALTAPI",
+              "SPHEREXAPI",
               null
             ],
             "maxLength": 17,
@@ -63271,6 +63554,7 @@
               "VLAAPI",
               "MANUALAPI",
               "SALTAPI",
+              "SPHEREXAPI",
               null
             ],
             "maxLength": 17,
@@ -63322,6 +63606,7 @@
               "VLAAPI",
               "MANUALAPI",
               "SALTAPI",
+              "SPHEREXAPI",
               null
             ],
             "maxLength": 17,
@@ -77838,7 +78123,7 @@
                 }
               }
             ],
-            "description": "The bandpass of the observation(s). Can be given as a scalar or a 1D list. If a scalar, will be broadcast to all values given as lists. Null values not allowed. Allowed values: `bessellux`, `bessellb`, `bessellv`, `bessellr`, `besselli`, `standard::u`, `standard::b`, `standard::v`, `standard::r`, `standard::i`, `desu`, `desg`, `desr`, `desi`, `desz`, `desy`, `sdssu`, `sdssg`, `sdssr`, `sdssi`, `sdssz`, `f435w`, `f475w`, `f555w`, `f606w`, `f625w`, `f775w`, `f850lp`, `nicf110w`, `nicf160w`, `f098m`, `f105w`, `f110w`, `f125w`, `f127m`, `f139m`, `f140w`, `f153m`, `f160w`, `f218w`, `f225w`, `f275w`, `f300x`, `f336w`, `f350lp`, `f390w`, `f689m`, `f763m`, `f845m`, `f438w`, `uvf475w`, `uvf555w`, `uvf606w`, `uvf625w`, `uvf775w`, `uvf814w`, `uvf850lp`, `kepler`, `cspb`, `csphs`, `csphd`, `cspjs`, `cspjd`, `cspv3009`, `cspv3014`, `cspv9844`, `cspys`, `cspyd`, `cspg`, `cspi`, `cspk`, `cspr`, `cspu`, `f070w`, `f090w`, `f115w`, `f150w`, `f200w`, `f277w`, `f356w`, `f444w`, `f140m`, `f162m`, `f182m`, `f210m`, `f250m`, `f300m`, `f335m`, `f360m`, `f410m`, `f430m`, `f460m`, `f480m`, `f560w`, `f770w`, `f1000w`, `f1130w`, `f1280w`, `f1500w`, `f1800w`, `f2100w`, `f2550w`, `f1065c`, `f1140c`, `f1550c`, `f2300c`, `lsstu`, `lsstg`, `lsstr`, `lssti`, `lsstz`, `lssty`, `keplercam::us`, `keplercam::b`, `keplercam::v`, `keplercam::r`, `keplercam::i`, `4shooter2::us`, `4shooter2::b`, `4shooter2::v`, `4shooter2::r`, `4shooter2::i`, `f062`, `f087`, `f106`, `f129`, `f158`, `f184`, `f213`, `f146`, `euclidvis`, `euclidy`, `euclidj`, `euclidh`, `ztfg`, `ztfr`, `ztfi`, `uvot::b`, `uvot::u`, `uvot::uvm2`, `uvot::uvw1`, `uvot::uvw2`, `uvot::v`, `uvot::white`, `ps1::open`, `ps1::g`, `ps1::r`, `ps1::i`, `ps1::z`, `ps1::y`, `ps1::w`, `atlasc`, `atlaso`, `2massj`, `2massh`, `2massks`, `gaia::gbp`, `gaia::g`, `gaia::grp`, `gaia::grvs`, `tess`, `galex::fuv`, `galex::nuv`, `gotob`, `gotog`, `gotol`, `gotor`, `skymapperu`, `skymapperg`, `skymapperr`, `skymapperi`, `skymapperz`, `ztf::g`, `ztf::r`, `ztf::i`, `megacam6::g`, `megacam6::r`, `megacam6::i`, `megacam6::i2`, `megacam6::z`, `hsc::g`, `hsc::r`, `hsc::r2`, `hsc::i`, `hsc::i2`, `hsc::z`, `hsc::y`, `swiftxrt`, `nicerxti`, `epwxt`, `epfxt`, `svommxt`, `svomeclairs`, `svomgrm`, `svomvtb`, `svomvtr`, `radio-0.34GHz`, `radio-1.4GHz`, `radio-3GHz`, `radio-6GHz`, `radio-10GHz`, `radio-15GHz`, `radio-22GHz`, `radio-33GHz`, `radio-45GHz`, `radio-93GHz`, `radio-95GHz`, `swiftbat`, `fermigbm`, `fermilat`, `konus`, `integralacs`, `integralibis`, `integraljemx`, `caletcgbm`, `nustar`, `maxigsc`, `sma-230GHz`, `sma-345GHz`, `sma-400GHz`, `argusbeta`, `argusrho`, `askap-943MHz`"
+            "description": "The bandpass of the observation(s). Can be given as a scalar or a 1D list. If a scalar, will be broadcast to all values given as lists. Null values not allowed. Allowed values: `bessellux`, `bessellb`, `bessellv`, `bessellr`, `besselli`, `standard::u`, `standard::b`, `standard::v`, `standard::r`, `standard::i`, `desu`, `desg`, `desr`, `desi`, `desz`, `desy`, `sdssu`, `sdssg`, `sdssr`, `sdssi`, `sdssz`, `f435w`, `f475w`, `f555w`, `f606w`, `f625w`, `f775w`, `f850lp`, `nicf110w`, `nicf160w`, `f098m`, `f105w`, `f110w`, `f125w`, `f127m`, `f139m`, `f140w`, `f153m`, `f160w`, `f218w`, `f225w`, `f275w`, `f300x`, `f336w`, `f350lp`, `f390w`, `f689m`, `f763m`, `f845m`, `f438w`, `uvf475w`, `uvf555w`, `uvf606w`, `uvf625w`, `uvf775w`, `uvf814w`, `uvf850lp`, `kepler`, `cspb`, `csphs`, `csphd`, `cspjs`, `cspjd`, `cspv3009`, `cspv3014`, `cspv9844`, `cspys`, `cspyd`, `cspg`, `cspi`, `cspk`, `cspr`, `cspu`, `f070w`, `f090w`, `f115w`, `f150w`, `f200w`, `f277w`, `f356w`, `f444w`, `f140m`, `f162m`, `f182m`, `f210m`, `f250m`, `f300m`, `f335m`, `f360m`, `f410m`, `f430m`, `f460m`, `f480m`, `f560w`, `f770w`, `f1000w`, `f1130w`, `f1280w`, `f1500w`, `f1800w`, `f2100w`, `f2550w`, `f1065c`, `f1140c`, `f1550c`, `f2300c`, `lsstu`, `lsstg`, `lsstr`, `lssti`, `lsstz`, `lssty`, `keplercam::us`, `keplercam::b`, `keplercam::v`, `keplercam::r`, `keplercam::i`, `4shooter2::us`, `4shooter2::b`, `4shooter2::v`, `4shooter2::r`, `4shooter2::i`, `f062`, `f087`, `f106`, `f129`, `f158`, `f184`, `f213`, `f146`, `euclidvis`, `euclidy`, `euclidj`, `euclidh`, `ztfg`, `ztfr`, `ztfi`, `uvot::b`, `uvot::u`, `uvot::uvm2`, `uvot::uvw1`, `uvot::uvw2`, `uvot::v`, `uvot::white`, `ps1::open`, `ps1::g`, `ps1::r`, `ps1::i`, `ps1::z`, `ps1::y`, `ps1::w`, `atlasc`, `atlaso`, `2massj`, `2massh`, `2massks`, `gaia::gbp`, `gaia::g`, `gaia::grp`, `gaia::grvs`, `tess`, `galex::fuv`, `galex::nuv`, `gotob`, `gotog`, `gotol`, `gotor`, `skymapperu`, `skymapperg`, `skymapperr`, `skymapperi`, `skymapperz`, `ogle4::v`, `ogle4::i`, `moa2::v`, `moa2::r`, `moa2::i`, `moa::blue`, `moa::red`, `ztf::g`, `ztf::r`, `ztf::i`, `megacam6::g`, `megacam6::r`, `megacam6::i`, `megacam6::i2`, `megacam6::z`, `hsc::g`, `hsc::r`, `hsc::r2`, `hsc::i`, `hsc::i2`, `hsc::z`, `hsc::y`, `swiftxrt`, `nicerxti`, `epwxt`, `epfxt`, `svommxt`, `svomeclairs`, `svomgrm`, `svomvtb`, `svomvtr`, `radio-0.34GHz`, `radio-1.4GHz`, `radio-3GHz`, `radio-6GHz`, `radio-10GHz`, `radio-15GHz`, `radio-22GHz`, `radio-33GHz`, `radio-45GHz`, `radio-93GHz`, `radio-95GHz`, `swiftbat`, `fermigbm`, `fermilat`, `konus`, `integralacs`, `integralibis`, `integraljemx`, `caletcgbm`, `nustar`, `maxigsc`, `sma-230GHz`, `sma-345GHz`, `sma-400GHz`, `argusbeta`, `argusrho`, `askap-943MHz`"
           },
           "obj_id": {
             "oneOf": [
@@ -78163,7 +78448,7 @@
                 }
               }
             ],
-            "description": "The bandpass of the observation(s). Can be given as a scalar or a 1D list. If a scalar, will be broadcast to all values given as lists. Null values not allowed. Allowed values: `bessellux`, `bessellb`, `bessellv`, `bessellr`, `besselli`, `standard::u`, `standard::b`, `standard::v`, `standard::r`, `standard::i`, `desu`, `desg`, `desr`, `desi`, `desz`, `desy`, `sdssu`, `sdssg`, `sdssr`, `sdssi`, `sdssz`, `f435w`, `f475w`, `f555w`, `f606w`, `f625w`, `f775w`, `f850lp`, `nicf110w`, `nicf160w`, `f098m`, `f105w`, `f110w`, `f125w`, `f127m`, `f139m`, `f140w`, `f153m`, `f160w`, `f218w`, `f225w`, `f275w`, `f300x`, `f336w`, `f350lp`, `f390w`, `f689m`, `f763m`, `f845m`, `f438w`, `uvf475w`, `uvf555w`, `uvf606w`, `uvf625w`, `uvf775w`, `uvf814w`, `uvf850lp`, `kepler`, `cspb`, `csphs`, `csphd`, `cspjs`, `cspjd`, `cspv3009`, `cspv3014`, `cspv9844`, `cspys`, `cspyd`, `cspg`, `cspi`, `cspk`, `cspr`, `cspu`, `f070w`, `f090w`, `f115w`, `f150w`, `f200w`, `f277w`, `f356w`, `f444w`, `f140m`, `f162m`, `f182m`, `f210m`, `f250m`, `f300m`, `f335m`, `f360m`, `f410m`, `f430m`, `f460m`, `f480m`, `f560w`, `f770w`, `f1000w`, `f1130w`, `f1280w`, `f1500w`, `f1800w`, `f2100w`, `f2550w`, `f1065c`, `f1140c`, `f1550c`, `f2300c`, `lsstu`, `lsstg`, `lsstr`, `lssti`, `lsstz`, `lssty`, `keplercam::us`, `keplercam::b`, `keplercam::v`, `keplercam::r`, `keplercam::i`, `4shooter2::us`, `4shooter2::b`, `4shooter2::v`, `4shooter2::r`, `4shooter2::i`, `f062`, `f087`, `f106`, `f129`, `f158`, `f184`, `f213`, `f146`, `euclidvis`, `euclidy`, `euclidj`, `euclidh`, `ztfg`, `ztfr`, `ztfi`, `uvot::b`, `uvot::u`, `uvot::uvm2`, `uvot::uvw1`, `uvot::uvw2`, `uvot::v`, `uvot::white`, `ps1::open`, `ps1::g`, `ps1::r`, `ps1::i`, `ps1::z`, `ps1::y`, `ps1::w`, `atlasc`, `atlaso`, `2massj`, `2massh`, `2massks`, `gaia::gbp`, `gaia::g`, `gaia::grp`, `gaia::grvs`, `tess`, `galex::fuv`, `galex::nuv`, `gotob`, `gotog`, `gotol`, `gotor`, `skymapperu`, `skymapperg`, `skymapperr`, `skymapperi`, `skymapperz`, `ztf::g`, `ztf::r`, `ztf::i`, `megacam6::g`, `megacam6::r`, `megacam6::i`, `megacam6::i2`, `megacam6::z`, `hsc::g`, `hsc::r`, `hsc::r2`, `hsc::i`, `hsc::i2`, `hsc::z`, `hsc::y`, `swiftxrt`, `nicerxti`, `epwxt`, `epfxt`, `svommxt`, `svomeclairs`, `svomgrm`, `svomvtb`, `svomvtr`, `radio-0.34GHz`, `radio-1.4GHz`, `radio-3GHz`, `radio-6GHz`, `radio-10GHz`, `radio-15GHz`, `radio-22GHz`, `radio-33GHz`, `radio-45GHz`, `radio-93GHz`, `radio-95GHz`, `swiftbat`, `fermigbm`, `fermilat`, `konus`, `integralacs`, `integralibis`, `integraljemx`, `caletcgbm`, `nustar`, `maxigsc`, `sma-230GHz`, `sma-345GHz`, `sma-400GHz`, `argusbeta`, `argusrho`, `askap-943MHz`"
+            "description": "The bandpass of the observation(s). Can be given as a scalar or a 1D list. If a scalar, will be broadcast to all values given as lists. Null values not allowed. Allowed values: `bessellux`, `bessellb`, `bessellv`, `bessellr`, `besselli`, `standard::u`, `standard::b`, `standard::v`, `standard::r`, `standard::i`, `desu`, `desg`, `desr`, `desi`, `desz`, `desy`, `sdssu`, `sdssg`, `sdssr`, `sdssi`, `sdssz`, `f435w`, `f475w`, `f555w`, `f606w`, `f625w`, `f775w`, `f850lp`, `nicf110w`, `nicf160w`, `f098m`, `f105w`, `f110w`, `f125w`, `f127m`, `f139m`, `f140w`, `f153m`, `f160w`, `f218w`, `f225w`, `f275w`, `f300x`, `f336w`, `f350lp`, `f390w`, `f689m`, `f763m`, `f845m`, `f438w`, `uvf475w`, `uvf555w`, `uvf606w`, `uvf625w`, `uvf775w`, `uvf814w`, `uvf850lp`, `kepler`, `cspb`, `csphs`, `csphd`, `cspjs`, `cspjd`, `cspv3009`, `cspv3014`, `cspv9844`, `cspys`, `cspyd`, `cspg`, `cspi`, `cspk`, `cspr`, `cspu`, `f070w`, `f090w`, `f115w`, `f150w`, `f200w`, `f277w`, `f356w`, `f444w`, `f140m`, `f162m`, `f182m`, `f210m`, `f250m`, `f300m`, `f335m`, `f360m`, `f410m`, `f430m`, `f460m`, `f480m`, `f560w`, `f770w`, `f1000w`, `f1130w`, `f1280w`, `f1500w`, `f1800w`, `f2100w`, `f2550w`, `f1065c`, `f1140c`, `f1550c`, `f2300c`, `lsstu`, `lsstg`, `lsstr`, `lssti`, `lsstz`, `lssty`, `keplercam::us`, `keplercam::b`, `keplercam::v`, `keplercam::r`, `keplercam::i`, `4shooter2::us`, `4shooter2::b`, `4shooter2::v`, `4shooter2::r`, `4shooter2::i`, `f062`, `f087`, `f106`, `f129`, `f158`, `f184`, `f213`, `f146`, `euclidvis`, `euclidy`, `euclidj`, `euclidh`, `ztfg`, `ztfr`, `ztfi`, `uvot::b`, `uvot::u`, `uvot::uvm2`, `uvot::uvw1`, `uvot::uvw2`, `uvot::v`, `uvot::white`, `ps1::open`, `ps1::g`, `ps1::r`, `ps1::i`, `ps1::z`, `ps1::y`, `ps1::w`, `atlasc`, `atlaso`, `2massj`, `2massh`, `2massks`, `gaia::gbp`, `gaia::g`, `gaia::grp`, `gaia::grvs`, `tess`, `galex::fuv`, `galex::nuv`, `gotob`, `gotog`, `gotol`, `gotor`, `skymapperu`, `skymapperg`, `skymapperr`, `skymapperi`, `skymapperz`, `ogle4::v`, `ogle4::i`, `moa2::v`, `moa2::r`, `moa2::i`, `moa::blue`, `moa::red`, `ztf::g`, `ztf::r`, `ztf::i`, `megacam6::g`, `megacam6::r`, `megacam6::i`, `megacam6::i2`, `megacam6::z`, `hsc::g`, `hsc::r`, `hsc::r2`, `hsc::i`, `hsc::i2`, `hsc::z`, `hsc::y`, `swiftxrt`, `nicerxti`, `epwxt`, `epfxt`, `svommxt`, `svomeclairs`, `svomgrm`, `svomvtb`, `svomvtr`, `radio-0.34GHz`, `radio-1.4GHz`, `radio-3GHz`, `radio-6GHz`, `radio-10GHz`, `radio-15GHz`, `radio-22GHz`, `radio-33GHz`, `radio-45GHz`, `radio-93GHz`, `radio-95GHz`, `swiftbat`, `fermigbm`, `fermilat`, `konus`, `integralacs`, `integralibis`, `integraljemx`, `caletcgbm`, `nustar`, `maxigsc`, `sma-230GHz`, `sma-345GHz`, `sma-400GHz`, `argusbeta`, `argusrho`, `askap-943MHz`"
           },
           "obj_id": {
             "oneOf": [
@@ -79229,6 +79514,13 @@
               "skymapperr",
               "skymapperi",
               "skymapperz",
+              "ogle4::v",
+              "ogle4::i",
+              "moa2::v",
+              "moa2::r",
+              "moa2::i",
+              "moa::blue",
+              "moa::red",
               "ztf::g",
               "ztf::r",
               "ztf::i",
@@ -79791,6 +80083,13 @@
               "skymapperr",
               "skymapperi",
               "skymapperz",
+              "ogle4::v",
+              "ogle4::i",
+              "moa2::v",
+              "moa2::r",
+              "moa2::i",
+              "moa::blue",
+              "moa::red",
               "ztf::g",
               "ztf::r",
               "ztf::i",
@@ -80362,6 +80661,13 @@
               "skymapperr",
               "skymapperi",
               "skymapperz",
+              "ogle4::v",
+              "ogle4::i",
+              "moa2::v",
+              "moa2::r",
+              "moa2::i",
+              "moa::blue",
+              "moa::red",
               "ztf::g",
               "ztf::r",
               "ztf::i",
@@ -80736,6 +81042,13 @@
               "skymapperr",
               "skymapperi",
               "skymapperz",
+              "ogle4::v",
+              "ogle4::i",
+              "moa2::v",
+              "moa2::r",
+              "moa2::i",
+              "moa::blue",
+              "moa::red",
               "ztf::g",
               "ztf::r",
               "ztf::i",
@@ -81154,6 +81467,13 @@
               "skymapperr",
               "skymapperi",
               "skymapperz",
+              "ogle4::v",
+              "ogle4::i",
+              "moa2::v",
+              "moa2::r",
+              "moa2::i",
+              "moa::blue",
+              "moa::red",
               "ztf::g",
               "ztf::r",
               "ztf::i",
@@ -81625,6 +81945,13 @@
               "skymapperr",
               "skymapperi",
               "skymapperz",
+              "ogle4::v",
+              "ogle4::i",
+              "moa2::v",
+              "moa2::r",
+              "moa2::i",
+              "moa::blue",
+              "moa::red",
               "ztf::g",
               "ztf::r",
               "ztf::i",
@@ -81866,6 +82193,154 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PhotometryRangeQuery"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "PhotometrySyncCopy": {
+        "type": "object",
+        "properties": {
+          "photometry": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Photometry"
+              }
+            ],
+            "description": "The Photometry row this copy marker applies to.",
+            "readOnly": true
+          },
+          "photometry_id": {
+            "type": "integer",
+            "description": "ID of the Photometry row this copy marker applies to."
+          },
+          "sync_marker": {
+            "type": "string",
+            "description": "Origin marker '<sender_url>|<author>|photometry|<local_id>'."
+          },
+          "id": {
+            "type": "integer",
+            "description": "Unique object identifier."
+          }
+        },
+        "required": [
+          "photometry_id",
+          "sync_marker"
+        ],
+        "additionalProperties": false
+      },
+      "SinglePhotometrySyncCopy": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PhotometrySyncCopy"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfPhotometrySyncCopys": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhotometrySyncCopy"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "PhotometrySyncCopyNoID": {
+        "type": "object",
+        "properties": {
+          "photometry": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Photometry"
+              }
+            ],
+            "description": "The Photometry row this copy marker applies to.",
+            "readOnly": true
+          },
+          "photometry_id": {
+            "type": "integer",
+            "description": "ID of the Photometry row this copy marker applies to."
+          },
+          "sync_marker": {
+            "type": "string",
+            "description": "Origin marker '<sender_url>|<author>|photometry|<local_id>'."
+          }
+        },
+        "required": [
+          "photometry_id",
+          "sync_marker"
+        ],
+        "additionalProperties": false
+      },
+      "SinglePhotometrySyncCopyNoID": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PhotometrySyncCopyNoID"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfPhotometrySyncCopyNoIDs": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhotometrySyncCopyNoID"
             }
           }
         },
@@ -85120,6 +85595,210 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RoleNoID"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "RomanSlitlessExposure": {
+        "type": "object",
+        "properties": {
+          "obs_id": {
+            "type": "string",
+            "description": "MAST obs_id of the L2 exposure."
+          },
+          "obj_id": {
+            "type": "string"
+          },
+          "element": {
+            "type": "string",
+            "description": "PRISM or GRISM."
+          },
+          "mjd": {
+            "type": "number",
+            "description": "Mid-exposure MJD."
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "queued",
+              "posted",
+              "refused",
+              "failed",
+              "no_spectrum"
+            ],
+            "maxLength": 11,
+            "type": "string"
+          },
+          "message": {
+            "type": "string",
+            "description": "Why it was refused or failed.",
+            "nullable": true
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "analysis_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "spectrum_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "id": {
+            "type": "integer",
+            "description": "Unique object identifier."
+          }
+        },
+        "required": [
+          "element",
+          "mjd",
+          "obj_id",
+          "obs_id"
+        ],
+        "additionalProperties": false
+      },
+      "SingleRomanSlitlessExposure": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/RomanSlitlessExposure"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfRomanSlitlessExposures": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RomanSlitlessExposure"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "RomanSlitlessExposureNoID": {
+        "type": "object",
+        "properties": {
+          "obs_id": {
+            "type": "string",
+            "description": "MAST obs_id of the L2 exposure."
+          },
+          "obj_id": {
+            "type": "string"
+          },
+          "element": {
+            "type": "string",
+            "description": "PRISM or GRISM."
+          },
+          "mjd": {
+            "type": "number",
+            "description": "Mid-exposure MJD."
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "queued",
+              "posted",
+              "refused",
+              "failed",
+              "no_spectrum"
+            ],
+            "maxLength": 11,
+            "type": "string"
+          },
+          "message": {
+            "type": "string",
+            "description": "Why it was refused or failed.",
+            "nullable": true
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "analysis_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "spectrum_id": {
+            "type": "integer",
+            "nullable": true
+          }
+        },
+        "required": [
+          "element",
+          "mjd",
+          "obj_id",
+          "obs_id"
+        ],
+        "additionalProperties": false
+      },
+      "SingleRomanSlitlessExposureNoID": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/RomanSlitlessExposureNoID"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfRomanSlitlessExposureNoIDs": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RomanSlitlessExposureNoID"
             }
           }
         },
@@ -92123,6 +92802,210 @@
         ],
         "additionalProperties": false
       },
+      "SyncQueue": {
+        "type": "object",
+        "properties": {
+          "link": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GroupSyncLink"
+              }
+            ],
+            "readOnly": true
+          },
+          "link_id": {
+            "type": "integer",
+            "description": "The outgoing GroupSyncLink this row targets."
+          },
+          "kind": {
+            "type": "string",
+            "description": "Record kind: one of SYNC_QUEUE_KINDS (aligned with marker kinds)."
+          },
+          "local_id": {
+            "type": "integer",
+            "description": "Owner-side primary key of the record to send."
+          },
+          "action": {
+            "type": "string",
+            "description": "'changed' or 'deleted'."
+          },
+          "state": {
+            "type": "string",
+            "description": "'pending' (due) or 'sending' (claimed by a worker)."
+          },
+          "attempts": {
+            "type": "integer",
+            "description": "Count of delivery attempts so far."
+          },
+          "next_attempt_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Earliest time this row may be picked up; NULL means ASAP.",
+            "nullable": true
+          },
+          "last_error": {
+            "type": "string",
+            "description": "Receiver's message from the latest failed attempt, if any.",
+            "nullable": true
+          },
+          "id": {
+            "type": "integer",
+            "description": "Unique object identifier."
+          }
+        },
+        "required": [
+          "action",
+          "kind",
+          "link_id",
+          "local_id"
+        ],
+        "additionalProperties": false
+      },
+      "SingleSyncQueue": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SyncQueue"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfSyncQueues": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SyncQueue"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "SyncQueueNoID": {
+        "type": "object",
+        "properties": {
+          "link": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GroupSyncLink"
+              }
+            ],
+            "readOnly": true
+          },
+          "link_id": {
+            "type": "integer",
+            "description": "The outgoing GroupSyncLink this row targets."
+          },
+          "kind": {
+            "type": "string",
+            "description": "Record kind: one of SYNC_QUEUE_KINDS (aligned with marker kinds)."
+          },
+          "local_id": {
+            "type": "integer",
+            "description": "Owner-side primary key of the record to send."
+          },
+          "action": {
+            "type": "string",
+            "description": "'changed' or 'deleted'."
+          },
+          "state": {
+            "type": "string",
+            "description": "'pending' (due) or 'sending' (claimed by a worker)."
+          },
+          "attempts": {
+            "type": "integer",
+            "description": "Count of delivery attempts so far."
+          },
+          "next_attempt_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Earliest time this row may be picked up; NULL means ASAP.",
+            "nullable": true
+          },
+          "last_error": {
+            "type": "string",
+            "description": "Receiver's message from the latest failed attempt, if any.",
+            "nullable": true
+          }
+        },
+        "required": [
+          "action",
+          "kind",
+          "link_id",
+          "local_id"
+        ],
+        "additionalProperties": false
+      },
+      "SingleSyncQueueNoID": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SyncQueueNoID"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfSyncQueueNoIDs": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SyncQueueNoID"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
       "TNSRetrievalRequest": {
         "type": "object",
         "properties": {
@@ -92531,7 +93414,7 @@
           },
           "primary_color": {
             "type": "string",
-            "description": "Hex color used to theme the app banner when this team is active.",
+            "description": "Hex color of the team switcher button when this team is active.",
             "nullable": true
           },
           "secondary_color": {
@@ -92637,7 +93520,7 @@
           },
           "primary_color": {
             "type": "string",
-            "description": "Hex color used to theme the app banner when this team is active.",
+            "description": "Hex color of the team switcher button when this team is active.",
             "nullable": true
           },
           "secondary_color": {
@@ -98895,7 +99778,8 @@
           "kind": {
             "enum": [
               "galaxy",
-              "simbad"
+              "simbad",
+              "points"
             ],
             "title": "Kind",
             "type": "string"
@@ -98913,6 +99797,14 @@
             "title": "Release",
             "maxLength": 128,
             "minLength": 1,
+            "type": "string",
+            "nullable": true
+          },
+          "url": {
+            "default": null,
+            "title": "Url",
+            "maxLength": 512,
+            "pattern": "^https?://\\S+$",
             "type": "string",
             "nullable": true
           },
@@ -99155,6 +100047,13 @@
               }
             ],
             "nullable": true
+          },
+          "sync_marker": {
+            "default": null,
+            "description": "Origin marker '<sender_url>|<author>|classification|<local_id>' when this classification is a copy pushed by a group sync bot. Only sync bots may post with a sync_marker.",
+            "title": "Sync Marker",
+            "type": "string",
+            "nullable": true
           }
         },
         "title": "ClassificationPostItem",
@@ -99235,6 +100134,13 @@
                 "type": "string"
               }
             ],
+            "nullable": true
+          },
+          "sync_marker": {
+            "default": null,
+            "description": "Origin marker '<sender_url>|<author>|classification|<local_id>' when this classification is a copy pushed by a group sync bot. Only sync bots may post with a sync_marker.",
+            "title": "Sync Marker",
+            "type": "string",
             "nullable": true
           },
           "classifications": {
@@ -99475,6 +100381,17 @@
             "type": "string",
             "nullable": true
           },
+          "purpose": {
+            "default": null,
+            "description": "Purpose of the default follow-up request (classification or follow-up).",
+            "title": "Purpose",
+            "enum": [
+              "classification",
+              "follow-up"
+            ],
+            "type": "string",
+            "nullable": true
+          },
           "implements_update": {
             "default": null,
             "description": "Operator override: if false, never priority-bump an existing matching request even if the instrument supports updates. Defaults to true.",
@@ -99650,6 +100567,16 @@
           "comment": {
             "default": null,
             "title": "Comment",
+            "type": "string",
+            "nullable": true
+          },
+          "purpose": {
+            "default": null,
+            "title": "Purpose",
+            "enum": [
+              "classification",
+              "follow-up"
+            ],
             "type": "string",
             "nullable": true
           },
@@ -99854,6 +100781,13 @@
             "title": "Altdata",
             "additionalProperties": true,
             "type": "object",
+            "nullable": true
+          },
+          "sync_marker": {
+            "default": null,
+            "description": "Origin marker '<sender_url>|<author>|filter|<local_id>' when this filter is a copy pushed by a group sync bot. Only sync bots may post with a sync_marker.",
+            "title": "Sync Marker",
+            "type": "string",
             "nullable": true
           }
         },
@@ -100130,6 +101064,17 @@
             "type": "string",
             "nullable": true
           },
+          "purpose": {
+            "default": null,
+            "description": "Purpose of the follow-up request (classification or follow-up).",
+            "title": "Purpose",
+            "enum": [
+              "classification",
+              "follow-up"
+            ],
+            "type": "string",
+            "nullable": true
+          },
           "allocation_id": {
             "description": "Followup request allocation ID.",
             "title": "Allocation Id",
@@ -100283,7 +101228,7 @@
       },
       "FollowupRequestPutBody": {
         "additionalProperties": false,
-        "description": "Request body for updating a follow-up request.\n\nEvery field is optional: a body containing ``status`` performs a\nstatus-only update, otherwise the request is (re)submitted/updated and the\nmarshmallow ``FollowupRequestPost`` schema enforces the required fields.",
+        "description": "Request body for updating a follow-up request.\n\nEvery field is optional: a body containing ``status`` or only ``purpose``\nperforms a metadata-only update without calling the facility API, otherwise\nthe request is (re)submitted/updated and the marshmallow\n``FollowupRequestPost`` schema enforces the required fields.",
         "properties": {
           "obj_id": {
             "default": null,
@@ -100304,6 +101249,17 @@
             "default": null,
             "description": "The status of the request.",
             "title": "Status",
+            "type": "string",
+            "nullable": true
+          },
+          "purpose": {
+            "default": null,
+            "description": "Purpose of the follow-up request (classification or follow-up).",
+            "title": "Purpose",
+            "enum": [
+              "classification",
+              "follow-up"
+            ],
             "type": "string",
             "nullable": true
           },
@@ -100641,6 +101597,13 @@
             "description": "Optional workflow that created the comment.",
             "title": "Origin",
             "const": "scanning",
+            "type": "string",
+            "nullable": true
+          },
+          "sync_marker": {
+            "default": null,
+            "description": "Origin marker of the form '<sender_url>|<author>|comment|<local_id>' when this comment is a copy pushed by a group sync bot. Only sync bots may post with a sync_marker.",
+            "title": "Sync Marker",
             "type": "string",
             "nullable": true
           }
@@ -101111,6 +102074,12 @@
             ],
             "title": "Submission Type",
             "type": "string"
+          },
+          "known_object_reviewed": {
+            "default": false,
+            "description": "Submit even though the track is a known object, or JPL could not tell.",
+            "title": "Known Object Reviewed",
+            "type": "boolean"
           }
         },
         "required": [
@@ -105327,6 +106296,13 @@
               }
             ],
             "nullable": true
+          },
+          "sync_marker": {
+            "default": null,
+            "description": "Origin marker '<sender_url>|<author>|photometry|<local_id>' when this point is a copy pushed by a group sync bot. Only sync bots may post with a sync_marker; exactly one photometry row is required when set.",
+            "title": "Sync Marker",
+            "type": "string",
+            "nullable": true
           }
         },
         "title": "PhotometryPostBody",
@@ -107484,6 +108460,12 @@
             "default": null,
             "$ref": "#/components/schemas/StreamResponse",
             "nullable": true
+          },
+          "sync_marker": {
+            "default": null,
+            "title": "Sync Marker",
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -109050,6 +110032,13 @@
             "title": "Saver Per Group Id",
             "additionalProperties": true,
             "type": "object",
+            "nullable": true
+          },
+          "sync_marker": {
+            "default": null,
+            "description": "Origin marker '<sender_url>|<author>|source|<local_id>' when this save is pushed by a group sync bot. Only sync bots may post with a sync_marker; exactly one group_id is required when set.",
+            "title": "Sync Marker",
+            "type": "string",
             "nullable": true
           }
         },
@@ -112875,6 +113864,42 @@
           }
         },
         "title": "TNSClassificationsResponse",
+        "type": "object"
+      },
+      "TNSValuesResponse": {
+        "additionalProperties": false,
+        "description": "TNS lists of IDs, each mapping a TNS ID to its name.",
+        "properties": {
+          "groups": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Groups",
+            "type": "object"
+          },
+          "instruments": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Instruments",
+            "type": "object"
+          },
+          "filters": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Filters",
+            "type": "object"
+          },
+          "objtypes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Objtypes",
+            "type": "object"
+          }
+        },
+        "title": "TNSValuesResponse",
         "type": "object"
       },
       "SharingServiceCoauthorPostBody": {
