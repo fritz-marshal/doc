@@ -4038,7 +4038,7 @@
     "/api/brokers/{broker_id}/alerts": {
       "get": {
         "summary": "Query broker alerts",
-        "description": "Search a broker's alerts by objectId, candid, solar system object designation or ra/dec/radius. Records come back as the broker's provider returns them, and jd_start/jd_end apply only where the provider supports them.",
+        "description": "Search a broker's alerts by objectId, candid, solar system object designation, ra/dec/radius, or GCN event skymap (dateobs). Records come back as the broker's provider returns them, and jd_start/jd_end apply only where the provider supports them.",
         "tags": [
           "brokers"
         ],
@@ -4173,6 +4173,38 @@
             "description": "Survey to query.",
             "schema": {
               "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "dateobs",
+            "required": false,
+            "description": "GCN event dateobs whose localization skymap bounds the search (for brokers supporting query_skymap), instead of an object or a position. Without jd_start and jd_end it covers 1 day before to 6 days after the event.",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "localization_name",
+            "required": false,
+            "description": "Specific localization name for `dateobs`; defaults to the newest localization.",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "credible_level",
+            "required": false,
+            "description": "Credible region for skymap search: fraction in (0, 1] or percentage in (1, 100] (default 0.9).",
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 100,
+              "type": "number",
               "nullable": true
             }
           }
@@ -11282,6 +11314,40 @@
         ]
       }
     },
+    "/api/campaign_plans/{group_id}/from_default": {
+      "post": {
+        "summary": "Create a coordinated campaign plan by copying an existing default observation plan",
+        "tags": [
+          "gcn events"
+        ],
+        "responses": {
+          "200": {
+            "description": "Saved campaign plan version copied from the default observation plan"
+          }
+        },
+        "description": "<b>Permission(s) required:</b> <em>Manage observation plans (or System admin)</em><br><br>",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignPlanFromDefaultInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
     "/api/campaign_plans/{plan_id}/subscriptions": {
       "get": {
         "summary": "Get the current user's pass/fail notification subscription for a campaign plan",
@@ -11357,17 +11423,47 @@
         ]
       }
     },
-    "/api/campaigns/event/{event_id}": {
+    "/api/campaigns": {
       "get": {
-        "summary": "List coordinated campaigns for an event",
+        "summary": "List coordinated observing campaigns",
+        "description": "List visible coordinated observing campaigns across all events or for a specific GCN event",
         "tags": [
           "gcn events"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "nullable": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional campaign state filter (e.g. pending, active, closed, stopped)"
+          },
+          {
+            "in": "query",
+            "name": "trigger_type",
+            "nullable": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional trigger type filter (e.g. gw, neutrino, grb, galactic_sn)"
+          }
         ],
         "responses": {
           "200": {
             "description": "Visible campaigns and their facility steps"
           }
-        },
+        }
+      }
+    },
+    "/api/campaigns/event/{event_id}": {
+      "get": {
+        "summary": "List coordinated observing campaigns",
+        "description": "List visible coordinated observing campaigns across all events or for a specific GCN event",
+        "tags": [
+          "gcn events"
+        ],
         "parameters": [
           {
             "in": "path",
@@ -11376,8 +11472,31 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "nullable": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional campaign state filter (e.g. pending, active, closed, stopped)"
+          },
+          {
+            "in": "query",
+            "name": "trigger_type",
+            "nullable": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional trigger type filter (e.g. gw, neutrino, grb, galactic_sn)"
           }
-        ]
+        ],
+        "responses": {
+          "200": {
+            "description": "Visible campaigns and their facility steps"
+          }
+        }
       }
     },
     "/api/campaigns/{campaign_id}/decision": {
@@ -18506,6 +18625,20 @@
               "type": "integer",
               "nullable": true
             }
+          },
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "description": "Feed ordering \u2014 latest (chronological) or for_you (ranked by relevance).",
+            "schema": {
+              "enum": [
+                "latest",
+                "for_you"
+              ],
+              "type": "string",
+              "nullable": true
+            }
           }
         ]
       }
@@ -18556,6 +18689,14 @@
           },
           {
             "in": "query",
+            "name": "kinds",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated activity kinds to include."
+          },
+          {
+            "in": "query",
             "name": "teamID",
             "schema": {
               "type": "integer"
@@ -18577,6 +18718,54 @@
               "type": "boolean"
             },
             "description": "Include bot, ML, and automated activity (default false)."
+          },
+          {
+            "in": "query",
+            "name": "includeCommentsFromBots",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Include bot comments posted via API tokens or bot accounts."
+          },
+          {
+            "in": "query",
+            "name": "includeAutomaticSaves",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Include sources saved by TNS, filter auto-save or bots."
+          },
+          {
+            "in": "query",
+            "name": "includeAutomaticUploads",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Include spectra uploaded by TNS or bots."
+          },
+          {
+            "in": "query",
+            "name": "highlightedOnly",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Only include activity on sources highlighted within the last 30 days."
+          },
+          {
+            "in": "query",
+            "name": "disagreementOnly",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Only include activity on sources where ML classifiers disagree on incompatible taxonomy branches."
+          },
+          {
+            "in": "query",
+            "name": "mutedOrigins",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated annotation origins to hide."
           }
         ],
         "responses": {
@@ -23730,6 +23919,53 @@
         ]
       }
     },
+    "/api/sync_links/copies/{kind}/{local_id}": {
+      "delete": {
+        "summary": "Take the copy of a peer's record out of the link's group",
+        "description": "Sync bots only. The copy is deleted once no group has it.",
+        "tags": [
+          "sync links"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "local_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
     "/api/sync_links/handshake": {
       "get": {
         "summary": "Peer-only reachability + canonical URL probe",
@@ -25162,6 +25398,362 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sources/{obj_id}/highlight": {
+      "get": {
+        "summary": "Retrieve highlight status for a source",
+        "description": "Retrieve highlight count, users who highlighted a source, and caller's remaining weekly budget.",
+        "tags": [
+          "sources"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obj_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Highlight a source",
+        "description": "Spend one of the caller's weekly highlight slots to boost a source in the news feed. Limited to 5 highlights per rolling 7-day window.\n",
+        "tags": [
+          "sources"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obj_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove your highlight from a source",
+        "description": "Remove the caller's highlight on a source, freeing the weekly slot if within 7 days.",
+        "tags": [
+          "sources"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obj_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sources/{obj_id}/prediction": {
+      "get": {
+        "summary": "Retrieve class predictions for a source",
+        "description": "Retrieve pre-classification prediction counts (revealed once the caller predicts or the source is classified) and resolution status.",
+        "tags": [
+          "sources"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obj_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Place or update a class prediction on a source",
+        "description": "Record the caller's high-level predicted class before a human classification lands.",
+        "tags": [
+          "sources"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obj_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "prediction": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "prediction"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Withdraw an open class prediction from a source",
+        "description": "Remove the caller's prediction while the source is still unclassified.",
+        "tags": [
+          "sources"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obj_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sources/{obj_id}/reactions": {
+      "post": {
+        "summary": "Add an astronomer reaction to a source",
+        "description": "Add a quick reaction (telescope, eyes, rocket, bogus) to a source.",
+        "tags": [
+          "sources"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obj_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reaction": {
+                    "type": "string",
+                    "enum": [
+                      "telescope",
+                      "eyes",
+                      "rocket",
+                      "bogus"
+                    ]
+                  }
+                },
+                "required": [
+                  "reaction"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove an astronomer reaction from a source",
+        "description": "Remove the caller's reaction from a source.",
+        "tags": [
+          "sources"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "obj_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reaction",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "telescope",
+                "eyes",
+                "rocket",
+                "bogus"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -28686,6 +29278,16 @@
             "name": "isNotRoid",
             "required": false,
             "description": "If true, exclude moving objects",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "movingObjects",
+            "required": false,
+            "description": "If true, return only moving objects: known solar system bodies and linked tracks.",
             "schema": {
               "default": false,
               "type": "boolean"
@@ -33101,6 +33703,67 @@
         }
       }
     },
+    "/api/reasoning_ledger/{artifact_type}/{artifact_id}": {
+      "get": {
+        "summary": "Retrieve provenance trace for an agent-generated artifact",
+        "description": "Return the hash-chained reasoning steps, propagated access policy, and staleness status for an AssistantMessage, Comment, or CommentOnGCN, filtered by the caller's read permissions on that artifact. Pass format=prov for W3C PROV JSON-LD export.\n",
+        "tags": [
+          "assistant"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "artifact_type",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "artifact_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "description": "Response format: 'json' (summary + steps) or 'prov' (W3C PROV JSON-LD).",
+            "schema": {
+              "default": "json",
+              "enum": [
+                "json",
+                "prov"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/assistant_queries/{query_id}": {
       "get": {
         "summary": "Retrieve one shared assistant query",
@@ -34474,6 +35137,43 @@
             "schema": {
               "type": "integer",
               "nullable": true
+            }
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Cancel an automatic TNS report",
+        "description": "Cancel an automatic TNS report that is still waiting for its group's delay.",
+        "tags": [
+          "sharing service submission"
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sharing_service_submission_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
             }
           }
         ]
@@ -42207,6 +42907,13 @@
             ],
             "readOnly": true
           },
+          "followups": {
+            "type": "array",
+            "readOnly": true,
+            "items": {
+              "$ref": "#/components/schemas/CampaignStepFollowup"
+            }
+          },
           "campaign_id": {
             "type": "integer"
           },
@@ -42317,6 +43024,202 @@
         ],
         "additionalProperties": false
       },
+      "CampaignStepFollowup": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CampaignStep"
+              }
+            ],
+            "readOnly": true
+          },
+          "obj": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Obj"
+              }
+            ],
+            "readOnly": true
+          },
+          "followup_request": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FollowupRequest"
+              }
+            ],
+            "readOnly": true
+          },
+          "step_id": {
+            "type": "integer"
+          },
+          "obj_id": {
+            "type": "string"
+          },
+          "followup_request_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "state": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          },
+          "id": {
+            "type": "integer",
+            "description": "Unique object identifier."
+          }
+        },
+        "required": [
+          "obj_id",
+          "step_id"
+        ],
+        "additionalProperties": false
+      },
+      "SingleCampaignStepFollowup": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CampaignStepFollowup"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfCampaignStepFollowups": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignStepFollowup"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "CampaignStepFollowupNoID": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CampaignStep"
+              }
+            ],
+            "readOnly": true
+          },
+          "obj": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Obj"
+              }
+            ],
+            "readOnly": true
+          },
+          "followup_request": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FollowupRequest"
+              }
+            ],
+            "readOnly": true
+          },
+          "step_id": {
+            "type": "integer"
+          },
+          "obj_id": {
+            "type": "string"
+          },
+          "followup_request_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "state": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "obj_id",
+          "step_id"
+        ],
+        "additionalProperties": false
+      },
+      "SingleCampaignStepFollowupNoID": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CampaignStepFollowupNoID"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfCampaignStepFollowupNoIDs": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignStepFollowupNoID"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
       "CampaignStepNoID": {
         "type": "object",
         "properties": {
@@ -42343,6 +43246,13 @@
               }
             ],
             "readOnly": true
+          },
+          "followups": {
+            "type": "array",
+            "readOnly": true,
+            "items": {
+              "$ref": "#/components/schemas/CampaignStepFollowup"
+            }
           },
           "campaign_id": {
             "type": "integer"
@@ -64388,6 +65298,7 @@
               "MANUALAPI",
               "SALTAPI",
               "SPHEREXAPI",
+              "ROMANAPI",
               null
             ],
             "maxLength": 17,
@@ -64440,6 +65351,7 @@
               "MANUALAPI",
               "SALTAPI",
               "SPHEREXAPI",
+              "ROMANAPI",
               null
             ],
             "maxLength": 17,
@@ -65331,6 +66243,7 @@
               "MANUALAPI",
               "SALTAPI",
               "SPHEREXAPI",
+              "ROMANAPI",
               null
             ],
             "maxLength": 17,
@@ -65383,6 +66296,7 @@
               "MANUALAPI",
               "SALTAPI",
               "SPHEREXAPI",
+              "ROMANAPI",
               null
             ],
             "maxLength": 17,
@@ -95609,6 +96523,172 @@
         ],
         "additionalProperties": false
       },
+      "SourceHighlight": {
+        "type": "object",
+        "properties": {
+          "obj": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Obj"
+              }
+            ],
+            "description": "The Obj the record relates to.",
+            "readOnly": true
+          },
+          "user": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/User"
+              }
+            ],
+            "description": "The User the record belongs to.",
+            "readOnly": true
+          },
+          "obj_id": {
+            "type": "string",
+            "description": "ID of the Obj the record relates to."
+          },
+          "user_id": {
+            "type": "integer",
+            "description": "ID of the User the record belongs to."
+          },
+          "id": {
+            "type": "integer",
+            "description": "Unique object identifier."
+          }
+        },
+        "required": [
+          "obj_id",
+          "user_id"
+        ],
+        "additionalProperties": false
+      },
+      "SingleSourceHighlight": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SourceHighlight"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfSourceHighlights": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceHighlight"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "SourceHighlightNoID": {
+        "type": "object",
+        "properties": {
+          "obj": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Obj"
+              }
+            ],
+            "description": "The Obj the record relates to.",
+            "readOnly": true
+          },
+          "user": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/User"
+              }
+            ],
+            "description": "The User the record belongs to.",
+            "readOnly": true
+          },
+          "obj_id": {
+            "type": "string",
+            "description": "ID of the Obj the record relates to."
+          },
+          "user_id": {
+            "type": "integer",
+            "description": "ID of the User the record belongs to."
+          }
+        },
+        "required": [
+          "obj_id",
+          "user_id"
+        ],
+        "additionalProperties": false
+      },
+      "SingleSourceHighlightNoID": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SourceHighlightNoID"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfSourceHighlightNoIDs": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceHighlightNoID"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
       "SourceInterest": {
         "type": "object",
         "properties": {
@@ -96169,6 +97249,362 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SourceNotificationNoID"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "SourcePrediction": {
+        "type": "object",
+        "properties": {
+          "obj": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Obj"
+              }
+            ],
+            "description": "The Obj the record relates to.",
+            "readOnly": true
+          },
+          "user": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/User"
+              }
+            ],
+            "description": "The User the record belongs to.",
+            "readOnly": true
+          },
+          "prediction": {
+            "type": "string",
+            "maxLength": 32,
+            "description": "High-level predicted transient class (e.g. SN Ia, TDE, AGN, CV, Kilonova)."
+          },
+          "obj_id": {
+            "type": "string",
+            "description": "ID of the Obj the record relates to."
+          },
+          "user_id": {
+            "type": "integer",
+            "description": "ID of the User the record belongs to."
+          },
+          "id": {
+            "type": "integer",
+            "description": "Unique object identifier."
+          }
+        },
+        "required": [
+          "obj_id",
+          "prediction",
+          "user_id"
+        ],
+        "additionalProperties": false
+      },
+      "SingleSourcePrediction": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SourcePrediction"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfSourcePredictions": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourcePrediction"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "SourcePredictionNoID": {
+        "type": "object",
+        "properties": {
+          "obj": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Obj"
+              }
+            ],
+            "description": "The Obj the record relates to.",
+            "readOnly": true
+          },
+          "user": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/User"
+              }
+            ],
+            "description": "The User the record belongs to.",
+            "readOnly": true
+          },
+          "prediction": {
+            "type": "string",
+            "maxLength": 32,
+            "description": "High-level predicted transient class (e.g. SN Ia, TDE, AGN, CV, Kilonova)."
+          },
+          "obj_id": {
+            "type": "string",
+            "description": "ID of the Obj the record relates to."
+          },
+          "user_id": {
+            "type": "integer",
+            "description": "ID of the User the record belongs to."
+          }
+        },
+        "required": [
+          "obj_id",
+          "prediction",
+          "user_id"
+        ],
+        "additionalProperties": false
+      },
+      "SingleSourcePredictionNoID": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SourcePredictionNoID"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfSourcePredictionNoIDs": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourcePredictionNoID"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "SourceReaction": {
+        "type": "object",
+        "properties": {
+          "obj": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Obj"
+              }
+            ],
+            "description": "The Obj the record relates to.",
+            "readOnly": true
+          },
+          "user": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/User"
+              }
+            ],
+            "description": "The User the record belongs to.",
+            "readOnly": true
+          },
+          "reaction": {
+            "type": "string",
+            "maxLength": 16,
+            "description": "Reaction kind (telescope, eyes, rocket, bogus)."
+          },
+          "obj_id": {
+            "type": "string",
+            "description": "ID of the Obj the record relates to."
+          },
+          "user_id": {
+            "type": "integer",
+            "description": "ID of the User the record belongs to."
+          },
+          "id": {
+            "type": "integer",
+            "description": "Unique object identifier."
+          }
+        },
+        "required": [
+          "obj_id",
+          "reaction",
+          "user_id"
+        ],
+        "additionalProperties": false
+      },
+      "SingleSourceReaction": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SourceReaction"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfSourceReactions": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceReaction"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "SourceReactionNoID": {
+        "type": "object",
+        "properties": {
+          "obj": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Obj"
+              }
+            ],
+            "description": "The Obj the record relates to.",
+            "readOnly": true
+          },
+          "user": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/User"
+              }
+            ],
+            "description": "The User the record belongs to.",
+            "readOnly": true
+          },
+          "reaction": {
+            "type": "string",
+            "maxLength": 16,
+            "description": "Reaction kind (telescope, eyes, rocket, bogus)."
+          },
+          "obj_id": {
+            "type": "string",
+            "description": "ID of the Obj the record relates to."
+          },
+          "user_id": {
+            "type": "integer",
+            "description": "ID of the User the record belongs to."
+          }
+        },
+        "required": [
+          "obj_id",
+          "reaction",
+          "user_id"
+        ],
+        "additionalProperties": false
+      },
+      "SingleSourceReactionNoID": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SourceReactionNoID"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfSourceReactionNoIDs": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceReactionNoID"
             }
           }
         },
@@ -100228,6 +101664,216 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SyncQueueNoID"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "TNSAstroNote": {
+        "type": "object",
+        "properties": {
+          "astronote_id": {
+            "type": "string",
+            "description": "TNS AstroNote identifier, e.g. '2026-396'."
+          },
+          "url": {
+            "type": "string",
+            "description": "Canonical URL of the AstroNote on wis-tns.org."
+          },
+          "title": {
+            "type": "string",
+            "description": "Title of the TNS AstroNote."
+          },
+          "note_type": {
+            "type": "string",
+            "description": "TNS AstroNote category, e.g. 'Object/s-Discovery/Classification'.",
+            "nullable": true
+          },
+          "authors": {
+            "type": "string",
+            "description": "Author and co-author listing from TNS.",
+            "nullable": true
+          },
+          "abstract": {
+            "type": "string",
+            "description": "Abstract or summary snippet of the AstroNote.",
+            "nullable": true
+          },
+          "keywords": {
+            "type": "array",
+            "description": "TNS AstroNote keywords.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "related_tns_names": {
+            "type": "array",
+            "description": "TNS transient names referenced by this AstroNote (e.g. '2026aoeh').",
+            "items": {
+              "type": "string"
+            }
+          },
+          "released_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC timestamp when the AstroNote was published or last modified on TNS.",
+            "nullable": true
+          },
+          "id": {
+            "type": "integer",
+            "description": "Unique object identifier."
+          }
+        },
+        "required": [
+          "astronote_id",
+          "title",
+          "url"
+        ],
+        "additionalProperties": false
+      },
+      "SingleTNSAstroNote": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/TNSAstroNote"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfTNSAstroNotes": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TNSAstroNote"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "TNSAstroNoteNoID": {
+        "type": "object",
+        "properties": {
+          "astronote_id": {
+            "type": "string",
+            "description": "TNS AstroNote identifier, e.g. '2026-396'."
+          },
+          "url": {
+            "type": "string",
+            "description": "Canonical URL of the AstroNote on wis-tns.org."
+          },
+          "title": {
+            "type": "string",
+            "description": "Title of the TNS AstroNote."
+          },
+          "note_type": {
+            "type": "string",
+            "description": "TNS AstroNote category, e.g. 'Object/s-Discovery/Classification'.",
+            "nullable": true
+          },
+          "authors": {
+            "type": "string",
+            "description": "Author and co-author listing from TNS.",
+            "nullable": true
+          },
+          "abstract": {
+            "type": "string",
+            "description": "Abstract or summary snippet of the AstroNote.",
+            "nullable": true
+          },
+          "keywords": {
+            "type": "array",
+            "description": "TNS AstroNote keywords.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "related_tns_names": {
+            "type": "array",
+            "description": "TNS transient names referenced by this AstroNote (e.g. '2026aoeh').",
+            "items": {
+              "type": "string"
+            }
+          },
+          "released_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC timestamp when the AstroNote was published or last modified on TNS.",
+            "nullable": true
+          }
+        },
+        "required": [
+          "astronote_id",
+          "title",
+          "url"
+        ],
+        "additionalProperties": false
+      },
+      "SingleTNSAstroNoteNoID": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/TNSAstroNoteNoID"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfTNSAstroNoteNoIDs": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TNSAstroNoteNoID"
             }
           }
         },
@@ -109540,10 +111186,38 @@
             "title": "Counterpart",
             "enum": [
               "candidate",
+              "saved",
               "confirmed"
             ],
             "type": "string",
             "nullable": true
+          },
+          "max_candidates": {
+            "default": 1,
+            "maximum": 50,
+            "minimum": 1,
+            "title": "Max Candidates",
+            "type": "integer"
+          },
+          "candidate_ranking": {
+            "default": "most_recent",
+            "enum": [
+              "most_recent",
+              "skymap_probability",
+              "brightest"
+            ],
+            "title": "Candidate Ranking",
+            "type": "string"
+          },
+          "cancel_on_confirmed_counterpart": {
+            "default": false,
+            "title": "Cancel On Confirmed Counterpart",
+            "type": "boolean"
+          },
+          "adapt_on_skymap_update": {
+            "default": false,
+            "title": "Adapt On Skymap Update",
+            "type": "boolean"
           },
           "check_observability": {
             "default": false,
@@ -109632,9 +111306,210 @@
         "title": "ChirpMassRange",
         "type": "object"
       },
+      "DurationRange": {
+        "additionalProperties": false,
+        "properties": {
+          "min": {
+            "default": null,
+            "title": "Min",
+            "minimum": 0,
+            "type": "number",
+            "nullable": true
+          },
+          "max": {
+            "default": null,
+            "title": "Max",
+            "exclusiveMinimum": 0,
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "title": "DurationRange",
+        "type": "object"
+      },
+      "GalacticSnTriggerCriteria": {
+        "additionalProperties": false,
+        "properties": {
+          "max_galactic_latitude_deg": {
+            "default": null,
+            "title": "Max Galactic Latitude Deg",
+            "maximum": 90,
+            "minimum": 0,
+            "type": "number",
+            "nullable": true
+          },
+          "max_airmass": {
+            "default": 2.5,
+            "title": "Max Airmass",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "type": "number",
+            "nullable": true
+          },
+          "require_not_retracted": {
+            "default": true,
+            "title": "Require Not Retracted",
+            "type": "boolean"
+          }
+        },
+        "title": "GalacticSnTriggerCriteria",
+        "type": "object"
+      },
+      "GrbTriggerCriteria": {
+        "additionalProperties": false,
+        "properties": {
+          "area_metric": {
+            "default": "full_50",
+            "enum": [
+              "full_90",
+              "observable_90",
+              "full_50",
+              "observable_50"
+            ],
+            "title": "Area Metric",
+            "type": "string"
+          },
+          "min_area_deg2": {
+            "default": null,
+            "title": "Min Area Deg2",
+            "minimum": 0,
+            "type": "number",
+            "nullable": true
+          },
+          "max_area_deg2": {
+            "default": null,
+            "title": "Max Area Deg2",
+            "exclusiveMinimum": 0,
+            "type": "number",
+            "nullable": true
+          },
+          "min_observable_probability": {
+            "default": null,
+            "title": "Min Observable Probability",
+            "exclusiveMinimum": 0,
+            "maximum": 1,
+            "type": "number",
+            "nullable": true
+          },
+          "min_galactic_latitude_deg": {
+            "default": null,
+            "title": "Min Galactic Latitude Deg",
+            "maximum": 90,
+            "minimum": 0,
+            "type": "number",
+            "nullable": true
+          },
+          "max_airmass": {
+            "default": null,
+            "title": "Max Airmass",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "type": "number",
+            "nullable": true
+          },
+          "max_moon_illumination": {
+            "default": null,
+            "title": "Max Moon Illumination",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number",
+            "nullable": true
+          },
+          "max_extinction_av_mag": {
+            "default": null,
+            "title": "Max Extinction Av Mag",
+            "exclusiveMinimum": 0,
+            "type": "number",
+            "nullable": true
+          },
+          "max_redshift": {
+            "default": null,
+            "title": "Max Redshift",
+            "exclusiveMinimum": 0,
+            "type": "number",
+            "nullable": true
+          },
+          "observable_within_hours": {
+            "default": null,
+            "title": "Observable Within Hours",
+            "exclusiveMinimum": 0,
+            "type": "number",
+            "nullable": true
+          },
+          "duration_t90_sec": {
+            "default": null,
+            "$ref": "#/components/schemas/DurationRange",
+            "nullable": true
+          },
+          "min_ep_z_mev": {
+            "default": null,
+            "title": "Min Ep Z Mev",
+            "exclusiveMinimum": 0,
+            "type": "number",
+            "nullable": true
+          },
+          "min_ml_merger_probability": {
+            "default": null,
+            "title": "Min Ml Merger Probability",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number",
+            "nullable": true
+          },
+          "require_high_polarization_flag": {
+            "default": false,
+            "title": "Require High Polarization Flag",
+            "type": "boolean"
+          },
+          "require_repeated_flaring": {
+            "default": false,
+            "title": "Require Repeated Flaring",
+            "type": "boolean"
+          },
+          "min_cluster_overlap_fraction": {
+            "default": null,
+            "title": "Min Cluster Overlap Fraction",
+            "exclusiveMinimum": 0,
+            "maximum": 1,
+            "type": "number",
+            "nullable": true
+          },
+          "min_local_galaxy_overlap_fraction": {
+            "default": null,
+            "title": "Min Local Galaxy Overlap Fraction",
+            "exclusiveMinimum": 0,
+            "maximum": 1,
+            "type": "number",
+            "nullable": true
+          },
+          "multi_messenger_coincidence": {
+            "default": null,
+            "$ref": "#/components/schemas/MultiMessengerCoincidenceCriteria",
+            "nullable": true
+          },
+          "require_not_retracted": {
+            "default": true,
+            "title": "Require Not Retracted",
+            "type": "boolean"
+          }
+        },
+        "title": "GrbTriggerCriteria",
+        "type": "object"
+      },
       "GwTriggerCriteria": {
         "additionalProperties": false,
         "properties": {
+          "area_metric": {
+            "default": "full_90",
+            "enum": [
+              "full_90",
+              "observable_90",
+              "full_50",
+              "observable_50"
+            ],
+            "title": "Area Metric",
+            "type": "string"
+          },
           "min_area_deg2": {
             "default": null,
             "title": "Min Area Deg2",
@@ -109647,6 +111522,14 @@
             "exclusiveMinimum": 0,
             "title": "Max Area Deg2",
             "type": "number"
+          },
+          "min_observable_probability": {
+            "default": null,
+            "title": "Min Observable Probability",
+            "exclusiveMinimum": 0,
+            "maximum": 1,
+            "type": "number",
+            "nullable": true
           },
           "max_distance_mpc": {
             "default": 300,
@@ -109694,6 +111577,30 @@
             "type": "number",
             "nullable": true
           },
+          "min_has_ssm": {
+            "default": null,
+            "title": "Min Has Ssm",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number",
+            "nullable": true
+          },
+          "min_has_mass_gap": {
+            "default": null,
+            "title": "Min Has Mass Gap",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number",
+            "nullable": true
+          },
+          "max_nsbh_prob": {
+            "default": null,
+            "title": "Max Nsbh Prob",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number",
+            "nullable": true
+          },
           "min_galactic_latitude_deg": {
             "default": null,
             "title": "Min Galactic Latitude Deg",
@@ -109707,6 +111614,19 @@
             "$ref": "#/components/schemas/ChirpMassRange",
             "nullable": true
           },
+          "notice_stage": {
+            "items": {
+              "enum": [
+                "early_warning",
+                "preliminary",
+                "initial",
+                "update"
+              ],
+              "type": "string"
+            },
+            "title": "Notice Stage",
+            "type": "array"
+          },
           "require_grb": {
             "default": false,
             "title": "Require Grb",
@@ -109716,9 +111636,64 @@
             "default": false,
             "title": "Require Broker Match",
             "type": "boolean"
+          },
+          "require_confirmed_counterpart": {
+            "default": false,
+            "title": "Require Confirmed Counterpart",
+            "type": "boolean"
           }
         },
         "title": "GwTriggerCriteria",
+        "type": "object"
+      },
+      "MultiMessengerCoincidenceCriteria": {
+        "additionalProperties": false,
+        "properties": {
+          "required": {
+            "default": false,
+            "title": "Required",
+            "type": "boolean"
+          },
+          "partner_messengers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Partner Messengers",
+            "type": "array"
+          },
+          "max_dt_seconds": {
+            "default": null,
+            "title": "Max Dt Seconds",
+            "exclusiveMinimum": 0,
+            "type": "number",
+            "nullable": true
+          },
+          "require_spatial_overlap": {
+            "default": true,
+            "title": "Require Spatial Overlap",
+            "type": "boolean"
+          },
+          "min_overlap_sigma": {
+            "default": null,
+            "title": "Min Overlap Sigma",
+            "exclusiveMinimum": 0,
+            "type": "number",
+            "nullable": true
+          },
+          "max_joint_far_hz": {
+            "default": null,
+            "title": "Max Joint Far Hz",
+            "exclusiveMinimum": 0,
+            "type": "number",
+            "nullable": true
+          },
+          "exclude_if_arcmin_localized": {
+            "default": false,
+            "title": "Exclude If Arcmin Localized",
+            "type": "boolean"
+          }
+        },
+        "title": "MultiMessengerCoincidenceCriteria",
         "type": "object"
       },
       "NeutrinoTriggerCriteria": {
@@ -109791,6 +111766,11 @@
             "default": true,
             "title": "Require Not Retracted",
             "type": "boolean"
+          },
+          "multi_messenger_coincidence": {
+            "default": null,
+            "$ref": "#/components/schemas/MultiMessengerCoincidenceCriteria",
+            "nullable": true
           }
         },
         "title": "NeutrinoTriggerCriteria",
@@ -109819,7 +111799,9 @@
             "default": "gw",
             "enum": [
               "gw",
-              "neutrino"
+              "neutrino",
+              "grb",
+              "galactic_sn"
             ],
             "title": "Trigger Type",
             "type": "string"
@@ -109831,6 +111813,16 @@
               "rehearsal"
             ],
             "title": "Mode",
+            "type": "string"
+          },
+          "decision_mode": {
+            "default": "execute",
+            "enum": [
+              "execute",
+              "advisory",
+              "notify_only"
+            ],
+            "title": "Decision Mode",
             "type": "string"
           },
           "dry_run": {
@@ -109851,6 +111843,12 @@
               },
               {
                 "$ref": "#/components/schemas/NeutrinoTriggerCriteria"
+              },
+              {
+                "$ref": "#/components/schemas/GrbTriggerCriteria"
+              },
+              {
+                "$ref": "#/components/schemas/GalacticSnTriggerCriteria"
               }
             ],
             "title": "Criteria"
@@ -109879,6 +111877,97 @@
         "title": "CampaignPlanInput",
         "type": "object"
       },
+      "CampaignPlanFromDefaultInput": {
+        "additionalProperties": false,
+        "properties": {
+          "default_observation_plan_id": {
+            "exclusiveMinimum": 0,
+            "title": "Default Observation Plan Id",
+            "type": "integer"
+          },
+          "plan_key": {
+            "default": null,
+            "title": "Plan Key",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+            "type": "string",
+            "nullable": true
+          },
+          "trigger_type": {
+            "default": null,
+            "title": "Trigger Type",
+            "enum": [
+              "gw",
+              "neutrino"
+            ],
+            "type": "string",
+            "nullable": true
+          },
+          "mode": {
+            "default": "rehearsal",
+            "enum": [
+              "production",
+              "rehearsal"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "dry_run": {
+            "default": null,
+            "title": "Dry Run",
+            "type": "boolean",
+            "nullable": true
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "phase": {
+            "default": "search",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Phase",
+            "type": "string"
+          },
+          "start_minute": {
+            "default": null,
+            "title": "Start Minute",
+            "type": "integer",
+            "nullable": true
+          },
+          "end_minute": {
+            "default": null,
+            "title": "End Minute",
+            "type": "integer",
+            "nullable": true
+          },
+          "step_key": {
+            "default": null,
+            "title": "Step Key",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,23}$",
+            "type": "string",
+            "nullable": true
+          },
+          "auto_send": {
+            "default": null,
+            "title": "Auto Send",
+            "type": "boolean",
+            "nullable": true
+          },
+          "criteria": {
+            "default": null,
+            "title": "Criteria",
+            "additionalProperties": true,
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "required": [
+          "default_observation_plan_id"
+        ],
+        "title": "CampaignPlanFromDefaultInput",
+        "type": "object"
+      },
       "CampaignPlanSubscriptionInput": {
         "additionalProperties": false,
         "properties": {
@@ -109886,6 +111975,7 @@
             "default": "pass",
             "enum": [
               "pass",
+              "notify",
               "fail",
               "both"
             ],
@@ -109908,6 +111998,8 @@
               "approve_step",
               "reject_step",
               "send_step",
+              "adopt_request",
+              "detach_request",
               "record_quality",
               "publish",
               "unpublish"
@@ -109919,6 +112011,20 @@
             "default": null,
             "title": "Step",
             "type": "string",
+            "nullable": true
+          },
+          "request_id": {
+            "default": null,
+            "title": "Request Id",
+            "exclusiveMinimum": 0,
+            "type": "integer",
+            "nullable": true
+          },
+          "followup_request_id": {
+            "default": null,
+            "title": "Followup Request Id",
+            "exclusiveMinimum": 0,
+            "type": "integer",
             "nullable": true
           },
           "observation_ids": {
@@ -121622,6 +123728,12 @@
             "title": "Tns Send After",
             "format": "date-time",
             "type": "string",
+            "nullable": true
+          },
+          "submission_id": {
+            "default": null,
+            "title": "Submission Id",
+            "type": "integer",
             "nullable": true
           }
         },
