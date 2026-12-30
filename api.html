@@ -13023,6 +13023,119 @@
         ]
       }
     },
+    "/api/gcn_event/{dateobs}/highlight": {
+      "get": {
+        "summary": "Retrieve highlight status for a GCN event",
+        "description": "Retrieve highlight count, users who highlighted a GCN event, and caller's remaining weekly budget.",
+        "tags": [
+          "gcn events"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dateobs",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Highlight a GCN event",
+        "description": "Spend one of the caller's weekly highlight slots to boost a GCN event in the news feed. Shares the limit of 5 highlights per rolling 7-day window.\n",
+        "tags": [
+          "gcn events"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dateobs",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove your highlight from a GCN event",
+        "description": "Remove the caller's highlight on a GCN event, freeing the weekly slot if within 7 days.",
+        "tags": [
+          "gcn events"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dateobs",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/gcn_circulars/auth": {
       "get": {
         "summary": "Retrieve current user's NASA GCN Circular OAuth2 connection status",
@@ -18790,6 +18903,60 @@
         }
       }
     },
+    "/api/newsfeed/impressions": {
+      "post": {
+        "summary": "Record news feed scroll impressions",
+        "description": "Record feed items the user scrolled past (with dwell duration) so For you ranking can demote already-seen items on subsequent loads and use longer pauses as a soft taste signal.\n",
+        "tags": [
+          "news feed"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "dwell_ms": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/observation": {
       "get": {
         "summary": "Get all observations",
@@ -23337,6 +23504,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "obj_id",
+            "required": false,
+            "description": "Only delete the points of this object. Much faster when the photometry table is large, since it is not indexed by upload ID.",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
           }
         ]
       }
@@ -25490,6 +25667,119 @@
           {
             "in": "path",
             "name": "obj_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/astronotes/{astronote_id}/highlight": {
+      "get": {
+        "summary": "Retrieve highlight status for a TNS AstroNote",
+        "description": "Retrieve highlight count, users who highlighted a TNS AstroNote, and caller's remaining weekly budget.",
+        "tags": [
+          "astronotes"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "astronote_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Highlight a TNS AstroNote",
+        "description": "Spend one of the caller's weekly highlight slots to boost a TNS AstroNote in the news feed. Shares the limit of 5 highlights per rolling 7-day window.\n",
+        "tags": [
+          "astronotes"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "astronote_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove your highlight from a TNS AstroNote",
+        "description": "Remove the caller's highlight on a TNS AstroNote, freeing the weekly slot if within 7 days.",
+        "tags": [
+          "astronotes"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "astronote_id",
             "required": true,
             "schema": {
               "type": "string"
@@ -40016,6 +40306,25 @@
             "type": "integer",
             "description": "How many days back to look for saved sources and photometry."
           },
+          "commenter_ids": {
+            "type": "array",
+            "description": "IDs of the Users whose comments can flag a source as unusual.",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "comment_terms": {
+            "type": "array",
+            "description": "Words that flag a source when one of those Users comments with them.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "look_alikes": {
+            "description": "The group's sources that a broker finds similar to each source marked interesting, keyed by the latter's ID.",
+            "type": "object",
+            "additionalProperties": true
+          },
           "active": {
             "type": "boolean",
             "description": "Whether the queue is on."
@@ -40161,6 +40470,25 @@
           "days": {
             "type": "integer",
             "description": "How many days back to look for saved sources and photometry."
+          },
+          "commenter_ids": {
+            "type": "array",
+            "description": "IDs of the Users whose comments can flag a source as unusual.",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "comment_terms": {
+            "type": "array",
+            "description": "Words that flag a source when one of those Users comments with them.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "look_alikes": {
+            "description": "The group's sources that a broker finds similar to each source marked interesting, keyed by the latter's ID.",
+            "type": "object",
+            "additionalProperties": true
           },
           "active": {
             "type": "boolean",
@@ -41338,6 +41666,172 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AssociationNoID"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "AstroNoteHighlight": {
+        "type": "object",
+        "properties": {
+          "astronote": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TNSAstroNote"
+              }
+            ],
+            "description": "The TNSAstroNote the highlight relates to.",
+            "readOnly": true
+          },
+          "user": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/User"
+              }
+            ],
+            "description": "The User the highlight belongs to.",
+            "readOnly": true
+          },
+          "astronote_id": {
+            "type": "string",
+            "description": "ID of the TNSAstroNote the highlight relates to."
+          },
+          "user_id": {
+            "type": "integer",
+            "description": "ID of the User the highlight belongs to."
+          },
+          "id": {
+            "type": "integer",
+            "description": "Unique object identifier."
+          }
+        },
+        "required": [
+          "astronote_id",
+          "user_id"
+        ],
+        "additionalProperties": false
+      },
+      "SingleAstroNoteHighlight": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AstroNoteHighlight"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfAstroNoteHighlights": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AstroNoteHighlight"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "AstroNoteHighlightNoID": {
+        "type": "object",
+        "properties": {
+          "astronote": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TNSAstroNote"
+              }
+            ],
+            "description": "The TNSAstroNote the highlight relates to.",
+            "readOnly": true
+          },
+          "user": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/User"
+              }
+            ],
+            "description": "The User the highlight belongs to.",
+            "readOnly": true
+          },
+          "astronote_id": {
+            "type": "string",
+            "description": "ID of the TNSAstroNote the highlight relates to."
+          },
+          "user_id": {
+            "type": "integer",
+            "description": "ID of the User the highlight belongs to."
+          }
+        },
+        "required": [
+          "astronote_id",
+          "user_id"
+        ],
+        "additionalProperties": false
+      },
+      "SingleAstroNoteHighlightNoID": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AstroNoteHighlightNoID"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfAstroNoteHighlightNoIDs": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AstroNoteHighlightNoID"
             }
           }
         },
@@ -55472,6 +55966,174 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/GcnEventExtractionNoID"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "GcnEventHighlight": {
+        "type": "object",
+        "properties": {
+          "gcnevent": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GcnEvent"
+              }
+            ],
+            "description": "The GcnEvent the highlight relates to.",
+            "readOnly": true
+          },
+          "user": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/User"
+              }
+            ],
+            "description": "The User the highlight belongs to.",
+            "readOnly": true
+          },
+          "dateobs": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC event timestamp of the GcnEvent the highlight relates to."
+          },
+          "user_id": {
+            "type": "integer",
+            "description": "ID of the User the highlight belongs to."
+          },
+          "id": {
+            "type": "integer",
+            "description": "Unique object identifier."
+          }
+        },
+        "required": [
+          "dateobs",
+          "user_id"
+        ],
+        "additionalProperties": false
+      },
+      "SingleGcnEventHighlight": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/GcnEventHighlight"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfGcnEventHighlights": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GcnEventHighlight"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "GcnEventHighlightNoID": {
+        "type": "object",
+        "properties": {
+          "gcnevent": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GcnEvent"
+              }
+            ],
+            "description": "The GcnEvent the highlight relates to.",
+            "readOnly": true
+          },
+          "user": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/User"
+              }
+            ],
+            "description": "The User the highlight belongs to.",
+            "readOnly": true
+          },
+          "dateobs": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC event timestamp of the GcnEvent the highlight relates to."
+          },
+          "user_id": {
+            "type": "integer",
+            "description": "ID of the User the highlight belongs to."
+          }
+        },
+        "required": [
+          "dateobs",
+          "user_id"
+        ],
+        "additionalProperties": false
+      },
+      "SingleGcnEventHighlightNoID": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/GcnEventHighlightNoID"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ArrayOfGcnEventHighlightNoIDs": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "enum": [
+              "success"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GcnEventHighlightNoID"
             }
           }
         },
@@ -111265,6 +111927,11 @@
             "title": "Fallback For",
             "type": "string",
             "nullable": true
+          },
+          "survey_sim": {
+            "default": null,
+            "$ref": "#/components/schemas/SurveySimCheckInput",
+            "nullable": true
           }
         },
         "required": [
@@ -111627,6 +112294,31 @@
             "title": "Notice Stage",
             "type": "array"
           },
+          "alert_group": {
+            "items": {
+              "enum": [
+                "CBC",
+                "Burst"
+              ],
+              "type": "string"
+            },
+            "title": "Alert Group",
+            "type": "array"
+          },
+          "alert_search": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Alert Search",
+            "type": "array"
+          },
+          "min_instruments": {
+            "default": null,
+            "title": "Min Instruments",
+            "minimum": 1,
+            "type": "integer",
+            "nullable": true
+          },
           "require_grb": {
             "default": false,
             "title": "Require Grb",
@@ -111776,6 +112468,88 @@
         "title": "NeutrinoTriggerCriteria",
         "type": "object"
       },
+      "SurveySimCheckInput": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "on_planned": {
+            "default": true,
+            "title": "On Planned",
+            "type": "boolean"
+          },
+          "on_observed": {
+            "default": true,
+            "title": "On Observed",
+            "type": "boolean"
+          },
+          "population": {
+            "default": "kilonova",
+            "title": "Population",
+            "type": "string"
+          },
+          "model": {
+            "default": "auto",
+            "title": "Model",
+            "type": "string"
+          },
+          "n_transients": {
+            "default": 10000,
+            "maximum": 1000000,
+            "minimum": 100,
+            "title": "N Transients",
+            "type": "integer"
+          },
+          "min_detections": {
+            "default": 2,
+            "minimum": 1,
+            "title": "Min Detections",
+            "type": "integer"
+          },
+          "min_bands": {
+            "default": 1,
+            "minimum": 1,
+            "title": "Min Bands",
+            "type": "integer"
+          },
+          "snr_threshold": {
+            "default": 5.0,
+            "exclusiveMinimum": 0,
+            "title": "Snr Threshold",
+            "type": "number"
+          },
+          "peak_abs_mag": {
+            "default": null,
+            "title": "Peak Abs Mag",
+            "type": "number",
+            "nullable": true
+          },
+          "fade_rate_mag_per_day": {
+            "default": null,
+            "title": "Fade Rate Mag Per Day",
+            "type": "number",
+            "nullable": true
+          },
+          "window_days": {
+            "default": 3.0,
+            "exclusiveMinimum": 0,
+            "maximum": 30.0,
+            "title": "Window Days",
+            "type": "number"
+          },
+          "service_name": {
+            "default": null,
+            "title": "Service Name",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "title": "SurveySimCheckInput",
+        "type": "object"
+      },
       "CampaignPlanInput": {
         "additionalProperties": false,
         "properties": {
@@ -111869,6 +112643,11 @@
             "maxItems": 30,
             "title": "Steps",
             "type": "array"
+          },
+          "survey_sim": {
+            "default": null,
+            "$ref": "#/components/schemas/SurveySimCheckInput",
+            "nullable": true
           }
         },
         "required": [
@@ -113420,6 +114199,25 @@
             "minimum": 1,
             "title": "Days",
             "type": "integer"
+          },
+          "commenter_ids": {
+            "description": "Group members whose comments can flag a source as unusual.",
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 50,
+            "title": "Commenter Ids",
+            "type": "array"
+          },
+          "comment_terms": {
+            "description": "Words or word beginnings that flag a source in their comments.",
+            "items": {
+              "minLength": 2,
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Comment Terms",
+            "type": "array"
           }
         },
         "required": [
@@ -113427,6 +114225,59 @@
           "bands"
         ],
         "title": "AnomalyQueuePostBody",
+        "type": "object"
+      },
+      "AnomalyCommentFlag": {
+        "additionalProperties": false,
+        "description": "A comment suggesting that a source is unusual.",
+        "properties": {
+          "obj_id": {
+            "title": "Obj Id",
+            "type": "string"
+          },
+          "comment_id": {
+            "title": "Comment Id",
+            "type": "integer"
+          },
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "obj_id",
+          "comment_id",
+          "author",
+          "text"
+        ],
+        "title": "AnomalyCommentFlag",
+        "type": "object"
+      },
+      "AnomalyLookAlike": {
+        "additionalProperties": false,
+        "description": "A source resembling some that the group marked interesting.",
+        "properties": {
+          "obj_id": {
+            "title": "Obj Id",
+            "type": "string"
+          },
+          "similar_to": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Similar To",
+            "type": "array"
+          }
+        },
+        "required": [
+          "obj_id",
+          "similar_to"
+        ],
+        "title": "AnomalyLookAlike",
         "type": "object"
       },
       "AnomalyQueueResponse": {
@@ -113459,6 +114310,36 @@
           "days": {
             "title": "Days",
             "type": "integer"
+          },
+          "commenter_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Commenter Ids",
+            "type": "array"
+          },
+          "comment_terms": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Comment Terms",
+            "type": "array"
+          },
+          "flags": {
+            "description": "Latest flagging comment per source, while the queue is on.",
+            "items": {
+              "$ref": "#/components/schemas/AnomalyCommentFlag"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "look_alikes": {
+            "description": "Sources that a broker finds similar to at least two marked interesting.",
+            "items": {
+              "$ref": "#/components/schemas/AnomalyLookAlike"
+            },
+            "title": "Look Alikes",
+            "type": "array"
           },
           "active": {
             "title": "Active",
@@ -113497,6 +114378,8 @@
           "instrument_name",
           "bands",
           "days",
+          "commenter_ids",
+          "comment_terms",
           "active"
         ],
         "title": "AnomalyQueueResponse",
@@ -113531,6 +114414,29 @@
             "maximum": 3650,
             "minimum": 1,
             "type": "integer",
+            "nullable": true
+          },
+          "commenter_ids": {
+            "default": null,
+            "title": "Commenter Ids",
+            "description": "Group members whose comments can flag a source as unusual.",
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 50,
+            "type": "array",
+            "nullable": true
+          },
+          "comment_terms": {
+            "default": null,
+            "title": "Comment Terms",
+            "description": "Words or word beginnings that flag a source in their comments.",
+            "items": {
+              "minLength": 2,
+              "type": "string"
+            },
+            "maxItems": 100,
+            "type": "array",
             "nullable": true
           },
           "active": {
@@ -122793,6 +123699,14 @@
               },
               "type": "array"
             },
+            "type": "object",
+            "nullable": true
+          },
+          "notebook_context": {
+            "default": null,
+            "description": "Optional ephemeral snapshot of an open in-browser source notebook (cells, outputs, tracebacks) forwarded to the assistant for this turn.",
+            "title": "Notebook Context",
+            "additionalProperties": true,
             "type": "object",
             "nullable": true
           }
